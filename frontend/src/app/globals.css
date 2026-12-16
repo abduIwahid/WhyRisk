@@ -371,3 +371,21 @@
   }
 }
 
+
+/* Infinite heartbeat trace (bridge above MODEL FACTS): track holds two
+   identical 100vw segments; translating -50% -> 0 flows the pattern
+   left to right and loops seamlessly at any viewport/zoom. */
+@keyframes ecg-flow {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+.animate-ecg-flow {
+  animation: ecg-flow 16s linear infinite;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-ecg-flow {
+    animation: none;
+    transform: none;
+  }
+}

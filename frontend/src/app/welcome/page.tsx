@@ -109,7 +109,7 @@ export default function WelcomePage() {
       <main id="main-content">
         <LandingHero />
 
-        {/* Straight hairline divider: hero -> stats bridge */}
+        {/* Infinite heartbeat line: hero -> stats bridge, above MODEL FACTS */}
         <EcgScrollDraw />
 
         {/* Honest facts — counting stats band (template Stats section) */}

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { MouseDots } from "@/components/motion/MouseDots"
 
 /**
  * Shared chrome for the template-style landing sections (Watermelon
@@ -115,7 +116,7 @@ export function Section({
   return (
     <section id={id} className={`relative overflow-hidden py-16 md:py-20 ${className}`}>
       {dots ? (
-        <div aria-hidden="true" className="dot-drift absolute inset-0" />
+        <MouseDots />
       ) : null}
       <Rails />
       <div className="relative z-10 mx-auto w-full max-w-[1400px] px-4 sm:px-5 lg:px-16">{children}</div>

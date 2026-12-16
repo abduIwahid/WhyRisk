@@ -9,6 +9,7 @@ import dynamic from "next/dynamic"
 import { Crosshair } from "@/components/landing/chrome"
 import { Magnetic } from "@/components/motion/Magnetic"
 import { StatOrbs } from "@/components/motion/StatOrbs"
+import { MouseDots } from "@/components/motion/MouseDots"
 
 // 3D hero layer, lazy and client-only: SSR content and first paint
 // never wait for the scene (audit E1 pattern, not repeated).
@@ -93,7 +94,7 @@ export function LandingHero() {
   return (
     <section className="relative flex min-h-dvh w-full flex-col justify-center overflow-hidden pb-16 pt-28 font-mono">
       {/* Dot grid + blue ambient glow (template layers, re-skinned) */}
-      <div aria-hidden="true" className="dot-drift absolute inset-0" />
+      <MouseDots />
       <HeroScene />
       <motion.div
         aria-hidden="true"

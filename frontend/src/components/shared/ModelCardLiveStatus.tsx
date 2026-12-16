@@ -53,7 +53,7 @@ export function ModelCardLiveStatus() {
   }, [])
 
   return (
-        <section className="mt-4 rounded-xl border bg-card p-5 shadow-card">
+        <section className="mt-12 border-t border-foreground/10 pt-8">
           <h2 className="text-xs font-medium text-muted-foreground">Live service status</h2>
           {live === null ? (
             <p className="mt-3 text-sm text-muted-foreground">Checking the ML service…</p>
@@ -64,28 +64,28 @@ export function ModelCardLiveStatus() {
             </p>
           ) : (
             <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-              <div className="flex items-baseline justify-between gap-4 rounded-lg bg-background px-4 py-2.5">
+              <div className="flex items-baseline justify-between gap-4 border-b border-foreground/10 px-1 py-3">
                 <dt className="text-muted-foreground">Service</dt>
                 <dd className="font-mono font-semibold" style={{ color: live.modelLoaded ? SEVERITY_HEX.Low : SEVERITY_HEX.High }}>
                   {live.modelLoaded ? "Model loaded" : "Model not loaded"}
                 </dd>
               </div>
-              <div className="flex items-baseline justify-between gap-4 rounded-lg bg-background px-4 py-2.5">
+              <div className="flex items-baseline justify-between gap-4 border-b border-foreground/10 px-1 py-3">
                 <dt className="text-muted-foreground">Model</dt>
                 <dd className="font-mono font-semibold">
                   {live.modelName || "—"}
                   {live.version ? `, ${live.version}` : ""}
                 </dd>
               </div>
-              <div className="flex items-baseline justify-between gap-4 rounded-lg bg-background px-4 py-2.5">
+              <div className="flex items-baseline justify-between gap-4 border-b border-foreground/10 px-1 py-3">
                 <dt className="text-muted-foreground">Last trained</dt>
                 <dd className="font-mono font-semibold">{fmtDate(live.lastTrained)}</dd>
               </div>
-              <div className="flex items-baseline justify-between gap-4 rounded-lg bg-background px-4 py-2.5">
+              <div className="flex items-baseline justify-between gap-4 border-b border-foreground/10 px-1 py-3">
                 <dt className="text-muted-foreground">Trained conditions served</dt>
                 <dd className="font-mono font-semibold">{(live.diseases || []).join(", ") || "—"}</dd>
               </div>
-              <div className="flex items-baseline justify-between gap-4 rounded-lg bg-background px-4 py-2.5 sm:col-span-2">
+              <div className="flex items-baseline justify-between gap-4 border-b border-foreground/10 px-1 py-3 sm:col-span-2">
                 <dt className="text-muted-foreground">Drift baseline (training data, PSI)</dt>
                 <dd className="font-mono font-semibold">
                   {!live.drift

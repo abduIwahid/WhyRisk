@@ -16,19 +16,19 @@ const FACTS: [string, string][] = [
   ["Features", "21 health indicators per assessment"],
   ["Evaluation", "Held-out test split, AUC-ROC 0.8222"],
   ["Explanation", "SHAP values stored with every prediction"],
-  ["Status", "A screening aid — not a diagnosis"],
+  ["Status", "A screening aid, not a diagnosis"],
   ["Access", "Role-based portals, row-level security"],
 ]
 
 function FactCard({ k, v }: { k: string; v: string }) {
   return (
-    <div className="group relative w-[350px] shrink-0 border border-border bg-card shadow-card transition-colors duration-300 hover:bg-secondary/40 md:w-[450px]">
+    <div className="group relative w-[min(350px,85vw)] shrink-0 border border-border bg-card shadow-card transition-colors duration-300 hover:bg-secondary/40 md:w-[450px]">
       <CornerAccents flush className="border-primary/50" />
       <div className="flex h-full flex-col p-8">
         <div className="mb-4 font-mono text-[11px] font-bold uppercase tracking-widest text-brand-text">
           {"//"} {k}
         </div>
-        <p className="font-mono text-sm leading-relaxed text-foreground/85 transition-colors duration-300 group-hover:text-primary">
+        <p className="font-mono text-sm leading-relaxed text-foreground/85 transition-colors duration-300 group-hover:text-brand-text">
           {v}
         </p>
       </div>
@@ -47,10 +47,10 @@ export function FactsMarquee() {
           eyebrow="Model card"
           title={
             <>
-              On the <span className="text-primary">record</span>
+              On the <span className="text-brand-text">record</span>
             </>
           }
-          sub="Stated plainly — the same facts published on the model card page."
+          sub="Stated plainly: the same facts published on the model card page."
         />
       </div>
       <div className="relative mt-2 flex w-full overflow-hidden">

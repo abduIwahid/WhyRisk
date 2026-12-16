@@ -115,14 +115,7 @@ export function Section({
   return (
     <section id={id} className={`relative overflow-hidden py-24 md:py-28 ${className}`}>
       {dots ? (
-        <div
-          aria-hidden="true"
-          className="absolute inset-0"
-          style={{
-            backgroundImage: "radial-gradient(circle, rgba(87,76,214,0.07) 1px, transparent 1px)",
-            backgroundSize: "24px 24px",
-          }}
-        />
+        <div aria-hidden="true" className="dot-drift absolute inset-0" />
       ) : null}
       <Rails />
       <div className="relative z-10 mx-auto w-full max-w-[1400px] px-4 sm:px-5 lg:px-16">{children}</div>

@@ -18,11 +18,11 @@ import { SEVERITY_HEX } from "@/lib/status"
  */
 
 const containerVariants: Variants = {
-  hidden: { opacity: 0 },
+  hidden: { opacity: 1 },
   visible: { opacity: 1, transition: { staggerChildren: 0.1, delayChildren: 0.2 } },
 }
 const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 16 },
+  hidden: { opacity: 1, y: 14 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.2, 0, 0, 1] } },
 }
 
@@ -71,10 +71,10 @@ export function ScoreBento() {
             eyebrow="Inside the score"
             title={
               <>
-                Every score, <span className="text-primary">opened up</span>
+                Every score, <span className="text-brand-text">opened up</span>
               </>
             }
-            sub="The explanation is the product — not a footnote under it."
+            sub="The explanation is the product, not a footnote under it."
           />
         </motion.div>
       </motion.div>
@@ -100,7 +100,7 @@ export function ScoreBento() {
               </span>
             </div>
             <p className="mb-2 font-mono text-xs uppercase tracking-widest text-muted-foreground">
-              Why this score — top factors (SHAP)
+              Why this score: top factors (SHAP)
             </p>
             <AnimatedFactorBars factors={DEMO_FACTORS} />
           </div>
@@ -152,12 +152,12 @@ export function ScoreBento() {
               </div>
             ))}
             <p className="mt-2 font-mono text-xs leading-relaxed text-muted-foreground">
-              In the app, every what-if re-runs the real model — nothing is estimated in the
+              In the app, every what-if re-runs the real model. Nothing is estimated in the
               browser.
             </p>
             <Link
               href="#check"
-              className="mt-4 inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-brand-text transition hover:text-primary"
+              className="mt-4 inline-flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-brand-text transition hover:text-brand-text"
             >
               Run a real check <ArrowRight className="h-3.5 w-3.5" />
             </Link>
@@ -193,6 +193,8 @@ export function ScoreBento() {
             <img
               src="/landing/shot-welcome.png"
               alt="The WhyRisk app, landing page"
+              width={1280}
+              height={800}
               className="block h-auto w-full"
               loading="lazy"
             />

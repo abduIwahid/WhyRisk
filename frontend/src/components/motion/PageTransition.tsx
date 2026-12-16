@@ -30,7 +30,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
   const reduceMotion = useReducedMotion()
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={false}
       animate={{ opacity: 1, y: 0 }}
       transition={{
         duration: reduceMotion ? 0.12 : 0.22,

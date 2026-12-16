@@ -85,9 +85,9 @@ export const doctorStatusClass: Record<string, string> = {
 
 /** RiskBadge's class map (hover + dark variants included). */
 export const severityBadgeClass: Record<string, string> = {
-  Low: "bg-[#E2F0E6] text-[#1E7A46] hover:bg-[#E2F0E6]/80 dark:bg-[#1E7A46]/20 dark:text-[#7BC79B]",
-  Moderate: "bg-[#FDF0DC] text-[#A85008] hover:bg-[#FDF0DC]/80 dark:bg-[#D97706]/20 dark:text-[#E8A94E]",
-  High: "bg-[#FAE9E7] text-[#C0392B] hover:bg-[#FAE9E7]/80 dark:bg-[#C0392B]/20 dark:text-[#E88A7E]",
+  Low: "bg-[#E2F0E6] text-[#1E7A46] hover:bg-[#E2F0E6]/80",
+  Moderate: "bg-[#FDF0DC] text-[#A85008] hover:bg-[#FDF0DC]/80",
+  High: "bg-[#FAE9E7] text-[#C0392B] hover:bg-[#FAE9E7]/80",
   Critical: "bg-[#C0392B] text-white hover:bg-[#C0392B]/90 font-bold",
   Unknown: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
 }

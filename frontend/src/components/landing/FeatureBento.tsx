@@ -17,11 +17,11 @@ import { SEVERITY_HEX } from "@/lib/status"
  */
 
 const containerVariants: Variants = {
-  hidden: { opacity: 0 },
+  hidden: { opacity: 1 },
   visible: { opacity: 1, transition: { staggerChildren: 0.1, delayChildren: 0.2 } },
 }
 const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 16 },
+  hidden: { opacity: 1, y: 14 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.2, 0, 0, 1] } },
 }
 
@@ -79,7 +79,7 @@ export function FeatureBento() {
             eyebrow="Feature bento"
             title={
               <>
-                Why <span className="text-primary">WhyRisk?</span>
+                Why <span className="text-brand-text">WhyRisk?</span>
               </>
             }
           />
@@ -96,7 +96,7 @@ export function FeatureBento() {
         <FeatureCard
           icon={BrainCircuit}
           title="Explainable by default"
-          description="Every score ships with its reasons — the factors that pushed it up or down, with weights."
+          description="Every score ships with its reasons: the factors that pushed it up or down, with weights."
           className="lg:col-span-2"
         >
           <div className="mt-6 w-full max-w-sm">
@@ -107,7 +107,7 @@ export function FeatureBento() {
         <FeatureCard
           icon={Database}
           title="Trained on real survey data"
-          description="A LightGBM model trained on the CDC BRFSS 2015 dataset — balanced training file, held-out test split, one honest accuracy figure."
+          description="A LightGBM model trained on the CDC BRFSS 2015 dataset: balanced training file, held-out test split, one honest accuracy figure."
           className="lg:col-span-3"
         >
           <dl className="mt-6 grid w-full max-w-md grid-cols-2 gap-x-7 gap-y-2.5 font-mono text-xs text-muted-foreground">
@@ -128,13 +128,13 @@ export function FeatureBento() {
         <FeatureCard
           icon={ShieldCheck}
           title="Honest by design"
-          description="One trained model today. Everything else is labelled roadmap — this site never dresses up a guess as a prediction."
+          description="One trained model today. Everything else is labelled roadmap. This site never dresses up a guess as a prediction."
           className="lg:col-span-3"
         >
           <ul className="mt-6 space-y-2.5 font-mono text-[13px] text-foreground/80">
             <li className="flex items-center gap-3">
               <span className="flex h-[18px] w-[18px] items-center justify-center bg-primary text-[11px] font-bold text-primary-foreground">✓</span>
-              Diabetes model — trained &amp; live
+              Diabetes model: trained &amp; live
             </li>
             <li className="flex items-center gap-3">
               <span className="flex h-[18px] w-[18px] items-center justify-center bg-primary text-[11px] font-bold text-primary-foreground">✓</span>
@@ -142,11 +142,11 @@ export function FeatureBento() {
             </li>
             <li className="flex items-center gap-3">
               <span className="h-[18px] w-[18px] border border-foreground/30" />
-              Heart disease — roadmap, labelled
+              Heart disease: roadmap, labelled
             </li>
             <li className="flex items-center gap-3">
               <span className="h-[18px] w-[18px] border border-foreground/30" />
-              Stroke — roadmap, labelled
+              Stroke: roadmap, labelled
             </li>
           </ul>
         </FeatureCard>

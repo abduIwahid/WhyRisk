@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { checkRateLimit, rateLimitBody } from "@/lib/rate-limit"
+import { readJsonBody } from "@/lib/read-json-body"
 
 // Model fallback chain (2026-11-01): with a single hard-coded model, a
 // one-model outage becomes a dead assistant — the flash-latest pool
@@ -126,7 +127,20 @@ export async function POST(request: Request) {
         ? PATIENT_SYSTEM_INSTRUCTION
         : STAFF_SYSTEM_INSTRUCTION
 
-    const body = await request.json().catch(() => null)
+    // Bounded read before parsing (audit 03, fix #6): the field caps
+    // below total ~30k chars, so 64KB is generous headroom.
+    const parsed = await readJsonBody(request, 65_536)
+    if (!parsed.ok && parsed.status === 413) {
+      return NextResponse.json(
+        { error: "That message is too large. Please shorten it and try again.", fallback: true },
+        { status: 413 }
+      )
+    }
+    const body = (parsed.ok ? parsed.value : null) as {
+      message?: unknown
+      patientContext?: unknown
+      history?: unknown
+    } | null
     const rawMessage = body?.message
     const rawContext = typeof body?.patientContext === "string" ? body.patientContext : ""
     const rawHistory = Array.isArray(body?.history) ? body.history : []

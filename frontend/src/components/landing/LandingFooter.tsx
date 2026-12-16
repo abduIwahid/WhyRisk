@@ -21,7 +21,7 @@ function ColTitle({ children }: { children: string }) {
 }
 
 function FootLink({ href, children }: { href: string; children: string }) {
-  const cls = "mb-5 block text-sm text-white/60 transition-colors hover:text-white"
+  const cls = "mb-5 block text-sm text-white/80 transition-colors hover:text-white"
   return href.startsWith("#") || href.startsWith("/#") ? (
     <a href={href} className={cls}>
       {children}
@@ -102,7 +102,7 @@ export function LandingFooter() {
           <div className="relative z-10 flex items-center gap-3">
             <span className="h-2 w-2 animate-pulse rounded-full bg-[#E0DCFF] shadow-[0_0_8px_rgba(224,220,255,0.7)]" />
             <span className="font-mono text-xs uppercase tracking-widest text-[#E0DCFF]">
-              Model live — Diabetes v1
+              Model live: Diabetes v1
             </span>
           </div>
           <div aria-hidden="true" className="hidden items-center gap-[2px] opacity-80 lg:flex">
@@ -139,7 +139,7 @@ export function LandingFooter() {
                 target="_blank"
                 rel="noreferrer"
                 aria-label="WhyRisk on GitHub"
-                className="flex h-8 w-8 items-center justify-center border border-white/15 bg-white/5 text-white/60 transition hover:border-white/40 hover:text-white"
+                className="flex h-11 w-11 items-center justify-center border border-white/15 bg-white/5 text-white/80 transition hover:border-white/40 hover:text-white"
               >
                 <GithubIcon />
               </a>
@@ -148,7 +148,7 @@ export function LandingFooter() {
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Abdul Wahid on LinkedIn"
-                className="flex h-8 w-8 items-center justify-center border border-white/15 bg-white/5 text-white/60 transition hover:border-white/40 hover:text-white"
+                className="flex h-11 w-11 items-center justify-center border border-white/15 bg-white/5 text-white/80 transition hover:border-white/40 hover:text-white"
               >
                 <LinkedinIcon />
               </a>

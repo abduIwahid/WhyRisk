@@ -1,7 +1,5 @@
 import type { ReactNode } from "react"
-import Link from "next/link"
-import BrandMark from "@/components/shared/BrandMark"
-import PublicFooterLinks from "@/components/shared/PublicFooterLinks"
+import { PublicBackdrop, PublicFooter, PublicHeader } from "@/components/shared/PublicChrome"
 
 /**
  * Shared chrome for the public legal pages (/privacy, /terms) —
@@ -18,60 +16,24 @@ export default function LegalPage({
   children: ReactNode
 }) {
   return (
-    <div className="min-h-dvh bg-background text-foreground">
+    <div className="relative min-h-dvh overflow-hidden bg-background text-foreground">
+      <PublicBackdrop />
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-none focus:bg-brand-text focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
       >
         Skip to content
       </a>
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-5 py-4">
-          <Link href="/welcome" className="flex items-center gap-2.5">
-            <BrandMark className="h-9 w-9 shrink-0" />
-            <span className="text-lg font-bold tracking-tight">WhyRisk</span>
-          </Link>
-          <nav className="flex items-center gap-3.5 whitespace-nowrap text-[13px] font-medium sm:gap-5 sm:text-sm">
-            <Link href="/model-card" className="text-muted-foreground transition hover:text-foreground">
-              The model
-            </Link>
-            <Link href="/login" className="text-muted-foreground transition hover:text-foreground">
-              Sign in
-            </Link>
-            <Link
-              href="/signup"
-              className="shrink-0 whitespace-nowrap rounded-lg bg-primary px-3.5 py-2 font-semibold text-primary-foreground transition hover:bg-primary/90 sm:px-4"
-            >
-              Create account
-            </Link>
-          </nav>
-        </div>
-      </header>
+      <PublicHeader />
 
-      <main id="main-content" className="mx-auto max-w-4xl px-5 py-10">
-        <p className="text-center text-[11px] font-medium text-brand-text">{eyebrow}</p>
+      <main id="main-content" className="relative mx-auto max-w-4xl px-5 py-10">
+        <p className="text-center text-xs font-medium uppercase tracking-widest text-brand-text">{eyebrow}</p>
         <h1 className="mt-2 text-center font-heading text-3xl font-bold tracking-tight">{title}</h1>
         <p className="mt-2 text-center text-sm text-muted-foreground">Last updated: 30 October 2026</p>
         {children}
       </main>
 
-      <footer className="bg-foreground py-8 text-[#D8DAEA]">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3.5 px-5">
-          <span className="flex items-center gap-2.5">
-            <BrandMark className="h-9 w-9 shrink-0" />
-            <span className="text-lg font-bold tracking-tight text-white">WhyRisk</span>
-          </span>
-          <PublicFooterLinks
-            className="flex flex-wrap items-center gap-5 text-sm font-medium"
-            linkClassName="text-white underline decoration-[#6B63FF] decoration-2 underline-offset-4 hover:opacity-80"
-          />
-          <p className="max-w-[640px] text-xs leading-relaxed opacity-75">
-            WhyRisk is an experimental clinical decision-support and research tool. It is not a certified medical
-            device and does not replace professional diagnosis. Built during a machine-learning internship at Ezitech
-            Institute, Islamabad.
-          </p>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   )
 }

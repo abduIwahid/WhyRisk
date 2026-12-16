@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { ALL_SYMPTOMS, DISEASE_PROFILES } from "@/lib/symptoms"
+import { readJsonBody } from "@/lib/read-json-body"
 
 const STAFF_ROLES = ["doctor", "nurse", "hospital_admin", "super_admin", "data_scientist"]
 
@@ -54,8 +55,16 @@ export async function POST(request: Request) {
     }
   }
 
+  const parsed = await readJsonBody(request, 8_192)
+  if (!parsed.ok) {
+    return NextResponse.json(
+      { error: parsed.status === 413 ? "That request is too large." : "We couldn't read that request. Please try again." },
+      { status: parsed.status }
+    )
+  }
+
   try {
-    const { symptoms } = await request.json()
+    const { symptoms } = parsed.value as { symptoms?: unknown }
 
     // Bounded, validated input (QA Round 3, api-security L2 /
     // adversarial F9): strings only, known symptom ids only, at most 50

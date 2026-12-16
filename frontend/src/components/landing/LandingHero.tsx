@@ -4,7 +4,14 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion"
 import { ArrowUpRight } from "lucide-react"
+import dynamic from "next/dynamic"
 import { Crosshair } from "@/components/landing/chrome"
+
+// 3D hero layer, lazy and client-only: SSR content and first paint
+// never wait for the scene (audit E1 pattern, not repeated).
+const HeroScene = dynamic(() => import("@/components/landing/HeroScene"), {
+  ssr: false,
+})
 
 /**
  * Landing hero in the Watermelon template's composition (22 Nov
@@ -33,8 +40,6 @@ const FRAME_IMGS: { img: string; alt: string }[] = [
   { img: shot("https://whyrisk.vercel.app/login"), alt: "WhyRisk sign-in page" },
   { img: shot("https://whyrisk.vercel.app/model-card"), alt: "WhyRisk model card page" },
   { img: shot("https://whyrisk.vercel.app/signup"), alt: "WhyRisk create-account page" },
-  { img: shot("https://whyrisk.vercel.app/login"), alt: "WhyRisk sign-in page" },
-  { img: shot("https://whyrisk.vercel.app/welcome"), alt: "WhyRisk landing page" },
   { img: shot("https://whyrisk.vercel.app/welcome"), alt: "WhyRisk landing page" },
 ]
 
@@ -49,11 +54,11 @@ const SLOTS: { left: string; top: string; width: string; rotate: number; zIndex:
 ]
 
 const containerVariants: Variants = {
-  hidden: { opacity: 0 },
+  hidden: { opacity: 1 },
   visible: { opacity: 1, transition: { staggerChildren: 0.12, delayChildren: 0.15 } },
 }
 const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 20 },
+  hidden: { opacity: 1, y: 14 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.9, ease: [0.16, 1, 0.3, 1] } },
 }
 
@@ -76,16 +81,10 @@ export function LandingHero() {
   }, [reduceMotion])
 
   return (
-    <section className="relative flex min-h-screen w-full flex-col justify-center overflow-hidden pb-24 pt-36 font-mono">
+    <section className="relative flex min-h-dvh w-full flex-col justify-center overflow-hidden pb-24 pt-36 font-mono">
       {/* Dot grid + violet ambient glow (template layers, re-skinned) */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0"
-        style={{
-          backgroundImage: "radial-gradient(circle, rgba(87,76,214,0.08) 1px, transparent 1px)",
-          backgroundSize: "24px 24px",
-        }}
-      />
+      <div aria-hidden="true" className="dot-drift absolute inset-0" />
+      <HeroScene />
       <motion.div
         aria-hidden="true"
         className="pointer-events-none absolute left-1/2 top-1/2 h-[400px] w-[600px] max-w-[90vw] -translate-x-1/2 rounded-full"
@@ -94,7 +93,7 @@ export function LandingHero() {
           background:
             "radial-gradient(ellipse at center, rgba(107,99,255,0.10) 0%, rgba(107,99,255,0.04) 40%, transparent 70%)",
         }}
-        initial={{ opacity: 0, scale: 0.8 }}
+        initial={false}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
       />
@@ -117,24 +116,21 @@ export function LandingHero() {
         >
           <motion.div variants={itemVariants}>
             <span className="mb-10 inline-flex items-center gap-2 border border-border bg-white/60 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-brand-text backdrop-blur-sm">
-              Trained model — live today
+              Trained model: live today
             </span>
           </motion.div>
 
           <motion.div variants={itemVariants}>
-            <h1 className="font-sans text-[clamp(42px,7vw,80px)] font-bold leading-[0.98] tracking-tight text-foreground">
-              Know your risk.
-            </h1>
-          </motion.div>
-          <motion.div variants={itemVariants}>
             <h1 className="mb-8 font-sans text-[clamp(42px,7vw,80px)] font-bold leading-[0.98] tracking-tight text-foreground">
+              <span className="block">Know your risk.</span>
+              <span className="block">
               See exactly{" "}
-              <span className="relative inline-block text-primary">
+              <span className="relative inline-block text-brand-text">
                 <AnimatePresence mode="wait">
                   <motion.span
                     key={ROTATING_WORDS[wordIndex]}
                     className="inline-block"
-                    initial={{ y: 12, opacity: 0, filter: "blur(4px)" }}
+                    initial={{ y: 8, opacity: 1 }}
                     animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
                     exit={{ y: -12, opacity: 0, filter: "blur(4px)", transition: { duration: 0.15, ease: "easeIn" } }}
                     transition={{ duration: 0.3, ease: "easeOut" }}
@@ -143,13 +139,14 @@ export function LandingHero() {
                   </motion.span>
                 </AnimatePresence>
               </span>
+              </span>
             </h1>
           </motion.div>
 
           <motion.div variants={itemVariants}>
             <p className="mb-12 max-w-2xl text-pretty font-mono text-base leading-relaxed text-muted-foreground md:text-lg">
               A trained LightGBM model estimates a patient&rsquo;s diabetes risk from 21 health
-              indicators — and shows the reasons behind every score. No black box. No invented
+              indicators, and shows the reasons behind every score. No black box. No invented
               numbers.
             </p>
           </motion.div>
@@ -157,7 +154,7 @@ export function LandingHero() {
           <motion.div variants={itemVariants} className="flex flex-col gap-4 sm:flex-row">
             <Link
               href="/signup"
-              className="group inline-flex items-center justify-center gap-2 bg-primary px-8 py-3.5 text-sm font-bold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.97]"
+              className="group inline-flex items-center justify-center gap-2 bg-brand-text px-8 py-3.5 text-sm font-bold text-primary-foreground transition hover:bg-primary active:scale-[0.97]"
             >
               Create your account
               <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
@@ -180,7 +177,7 @@ export function LandingHero() {
               {["0.8222 AUC-ROC", "70,692 records", "SHAP explained"].map((chip) => (
                 <span
                   key={chip}
-                  className="border border-border bg-white/50 px-4 py-2 text-xs font-bold uppercase tracking-wider text-foreground/60"
+                  className="border border-border bg-white/50 px-4 py-2 text-xs font-bold uppercase tracking-wider text-foreground/70"
                 >
                   {chip}
                 </span>
@@ -192,7 +189,7 @@ export function LandingHero() {
         {/* Screenshot collage — frames glide between slots (live fan) */}
         <motion.div
           className="pointer-events-none relative mx-auto mt-24 flex h-[380px] w-full max-w-6xl items-center justify-center sm:mt-32 sm:h-[560px] lg:h-[720px]"
-          initial={{ opacity: 0 }}
+          initial={false}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.6, delay: 0.8 }}
         >
@@ -214,7 +211,7 @@ export function LandingHero() {
                 whileHover={{ scale: 1.05, zIndex: 50, transition: { duration: 0.4 } }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={f.img} alt={f.alt} className="h-auto w-full object-cover" loading="lazy" />
+                <img src={f.img} alt={f.alt} width={1280} height={800} className="h-auto w-full object-cover" loading="lazy" />
               </motion.div>
             )
           })}

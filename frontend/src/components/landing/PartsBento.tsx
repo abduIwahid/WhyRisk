@@ -14,11 +14,11 @@ import { Section, SectionHead } from "@/components/landing/chrome"
  */
 
 const containerVariants: Variants = {
-  hidden: { opacity: 0 },
+  hidden: { opacity: 1 },
   visible: { opacity: 1, transition: { staggerChildren: 0.1, delayChildren: 0.2 } },
 }
 const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 16 },
+  hidden: { opacity: 1, y: 14 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.2, 0, 0, 1] } },
 }
 
@@ -58,7 +58,7 @@ export function PartsBento() {
             eyebrow="Components"
             title={
               <>
-                Real product <span className="text-primary">parts</span>
+                Real product <span className="text-brand-text">parts</span>
               </>
             }
           />

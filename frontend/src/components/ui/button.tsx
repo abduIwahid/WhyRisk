@@ -9,7 +9,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground shadow-card hover:bg-primary/90 hover:shadow-premium",
+        default: "bg-brand-text text-white shadow-card hover:bg-primary hover:shadow-premium",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline:
@@ -17,17 +17,17 @@ const buttonVariants = cva(
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+        link: "text-brand-text underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-10 px-4 py-2",
+        default: "h-11 px-4 py-2",
         // 44px minimum touch target (QA Round 3, mobile #7): size="sm"
         // carries Approve / Reject / Acknowledge / Cancel on admin
         // and queue screens — 36px was below the platform minimum.
         sm: "h-11 rounded-none px-3",
         lg: "h-12 rounded-none px-8 text-base",
         xl: "h-14 rounded-none px-10 text-base font-semibold",
-        icon: "h-10 w-10",
+        icon: "h-11 w-11",
       },
     },
     defaultVariants: {

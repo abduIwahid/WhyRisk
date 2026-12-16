@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { mlServiceFetch } from "@/lib/ml-service"
 import { createClient } from "@/lib/supabase/server"
 import { validateMLPayload } from "@/lib/validate-ml-payload"
+import { checkRateLimit, rateLimitBody } from "@/lib/rate-limit"
 
 const UNAVAILABLE = {
   error: "Explanation service unavailable. No explanation was generated.",
@@ -28,6 +29,17 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser()
   if (!user) {
     return NextResponse.json({ error: "Not signed in." }, { status: 401 })
+  }
+
+  // SHAP is the most expensive call in the stack and had no brake
+  // (audit 03, fix #4). Same per-user budget as /api/predict, which
+  // this route is always paired with.
+  const limit = checkRateLimit(`explain:${user.id}`, 60, 60_000)
+  if (!limit.allowed) {
+    return NextResponse.json(rateLimitBody(), {
+      status: 429,
+      headers: { "Retry-After": String(limit.retryAfterSeconds) },
+    })
   }
 
   const { data: profile } = await supabase

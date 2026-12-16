@@ -2,9 +2,17 @@ import type { Metadata } from "next"
 import LegalPage, { LegalSection, LegalList } from "@/components/shared/LegalPage"
 
 export const metadata: Metadata = {
-  title: "Terms of Use: WhyRisk",
+  title: "Terms of Use",
   description:
     "The terms for using WhyRisk, an experimental clinical decision-support and research tool. It is not a certified medical device.",
+  alternates: { canonical: "/terms" },
+  openGraph: {
+    type: "website",
+    siteName: "WhyRisk",
+    url: "/terms",
+    title: "Terms of Use: WhyRisk",
+    images: [{ url: "/og-card.png", width: 1200, height: 630, alt: "WhyRisk: Know your risk. See exactly why." }],
+  },
 }
 
 /**
@@ -74,7 +82,7 @@ export default function TermsPage() {
       <LegalSection title="8. Contact">
         <p>
           Questions about these terms:{" "}
-          <a href="mailto:contact@abdulwahid.me" className="font-medium text-primary hover:underline">
+          <a href="mailto:contact@abdulwahid.me" className="font-medium text-brand-text hover:underline">
             contact@abdulwahid.me
           </a>
           .

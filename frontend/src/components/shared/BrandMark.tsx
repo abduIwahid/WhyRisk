@@ -39,7 +39,7 @@ export default function BrandMark({
 
   return (
     <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
-      <rect x="4" y="4" width="112" height="112" rx="27" fill="#574CD6" />
+      <rect x="4" y="4" width="112" height="112" rx="0" fill="#574CD6" />
       {pulse}
     </svg>
   );

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { requireSuperAdmin, createAdminClient, logAdminAction } from "@/lib/supabase/admin"
+import { readJsonBody } from "@/lib/read-json-body"
 
 export async function POST(request: Request) {
   const auth = await requireSuperAdmin()
@@ -7,7 +8,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: auth.message }, { status: auth.status })
   }
 
-  const { userId, newPassword } = await request.json().catch(() => ({}))
+  const parsed = await readJsonBody(request, 4_096)
+  if (!parsed.ok && parsed.status === 413) {
+    return NextResponse.json({ error: "That request is too large." }, { status: 413 })
+  }
+  const { userId, newPassword } = (parsed.ok ? parsed.value : {}) as {
+    userId?: unknown
+    newPassword?: unknown
+  }
 
   // Type/shape validation first (QA Round 3, api-security L5): a
   // numeric password used to pass the length check via String()

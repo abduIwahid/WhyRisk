@@ -50,7 +50,7 @@ export function DataTable<TData>({ columns, data, onRowClick }: DataTableProps<T
                 key={i}
                 className={cn(
                   "transition-all duration-200",
-                  onRowClick ? "cursor-pointer hover:bg-muted hover:shadow-[inset_0px_0px_0px_1px_rgba(0,0,0,0.05)] dark:hover:shadow-[inset_0px_0px_0px_1px_rgba(255,255,255,0.05)]" : "hover:bg-muted/50"
+                  onRowClick ? "cursor-pointer hover:bg-muted hover:shadow-[inset_0px_0px_0px_1px_rgba(0,0,0,0.05)]" : "hover:bg-muted/50"
                 )}
                 onClick={() => onRowClick && onRowClick(row)}
               >

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { requireSuperAdmin, requireAdmin, createAdminClient, logAdminAction } from "@/lib/supabase/admin"
+import { readJsonBody } from "@/lib/read-json-body"
 
 // The user_role enum (initial schema + the 'patient' addition). A role
 // outside this list is rejected here with a readable message instead of
@@ -26,7 +27,19 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     return NextResponse.json({ error: auth.message }, { status: auth.status })
   }
 
-  const body = await request.json().catch(() => ({}))
+  const parsed = await readJsonBody(request, 8_192)
+  if (!parsed.ok && parsed.status === 413) {
+    return NextResponse.json({ error: "That request is too large." }, { status: 413 })
+  }
+  const body = (parsed.ok ? parsed.value : {}) as {
+    email?: string
+    full_name?: string
+    phone?: string
+    contact_number?: string | null
+    hospital_id?: string | null
+    department?: string | null
+    role?: string
+  }
   const { email, full_name, phone, contact_number, hospital_id, department, role } = body
 
   // --- Field validation (QA Round 3, api-security L4) -------------------

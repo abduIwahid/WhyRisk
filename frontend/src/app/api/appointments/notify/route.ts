@@ -7,6 +7,7 @@ import {
   sendAppointmentCancellationEmail,
   type AppointmentEmailData,
 } from "@/lib/email"
+import { readJsonBody } from "@/lib/read-json-body"
 
 /**
  * Triggers an appointment email (confirmation on booking, a reminder,
@@ -40,12 +41,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please sign in and try again." }, { status: 401 })
   }
 
-  let payload: { appointmentId?: unknown; kind?: unknown }
-  try {
-    payload = await request.json()
-  } catch {
-    return NextResponse.json({ error: "We couldn't read that request. Please try again." }, { status: 400 })
+  const parsed = await readJsonBody(request, 4_096)
+  if (!parsed.ok) {
+    return NextResponse.json(
+      { error: parsed.status === 413 ? "That request is too large." : "We couldn't read that request. Please try again." },
+      { status: parsed.status }
+    )
   }
+  const payload = parsed.value as { appointmentId?: unknown; kind?: unknown }
 
   const appointmentId = typeof payload.appointmentId === "string" ? payload.appointmentId : null
   const kind = payload.kind

@@ -66,7 +66,7 @@ export function PublicContactForm() {
         <button
           type="button"
           onClick={() => setStatus("idle")}
-          className="mt-2 text-sm font-medium text-primary hover:underline"
+          className="mt-2 flex min-h-11 items-center text-sm font-medium text-brand-text hover:underline"
         >
           Send another message
         </button>
@@ -75,7 +75,7 @@ export function PublicContactForm() {
   }
 
   const inputClass =
-    "h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/25"
+    "h-11 w-full rounded-none border border-input bg-white px-3.5 text-base outline-none transition focus:border-brand-text focus:ring-2 focus:ring-brand-text/25 sm:text-sm"
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
@@ -89,6 +89,8 @@ export function PublicContactForm() {
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g. Ayesha Khan"
             autoComplete="name"
+            aria-invalid={status === "error"}
+            aria-describedby={status === "error" ? "pc-error" : undefined}
             required
           />
         </div>
@@ -102,6 +104,8 @@ export function PublicContactForm() {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
             autoComplete="email"
+            aria-invalid={status === "error"}
+            aria-describedby={status === "error" ? "pc-error" : undefined}
             required
           />
         </div>
@@ -140,17 +144,19 @@ export function PublicContactForm() {
         <label htmlFor="pc-message" className="text-sm font-medium">Message</label>
         <textarea
           id="pc-message"
-          className="w-full rounded-xl border border-input bg-background px-3.5 py-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/25"
+          className="w-full rounded-none border border-input bg-white px-3.5 py-3 text-base outline-none transition focus:border-brand-text focus:ring-2 focus:ring-brand-text/25 sm:text-sm"
           rows={6}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Describe your question or request…"
+          aria-invalid={status === "error"}
+          aria-describedby={status === "error" ? "pc-error" : undefined}
           required
         />
       </div>
 
       {status === "error" && errorMessage && (
-        <div role="alert" className="flex items-start gap-2 rounded-xl border border-destructive/20 bg-destructive/10 p-4 text-sm font-medium text-destructive-text">
+        <div role="alert" id="pc-error" className="flex items-start gap-2 border border-destructive/20 bg-destructive/10 p-4 text-sm font-medium text-destructive-text">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>
@@ -159,7 +165,7 @@ export function PublicContactForm() {
       <button
         type="submit"
         disabled={status === "sending"}
-        className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-md transition hover:bg-primary/90 disabled:opacity-60"
+        className="inline-flex h-11 items-center gap-2 rounded-none bg-brand-text px-6 text-sm font-semibold text-white transition hover:bg-primary disabled:opacity-60"
       >
         {status === "sending" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         {status === "sending" ? "Sending…" : "Send message"}

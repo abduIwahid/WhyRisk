@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { isEmailConfigured, sendContactInquiryEmail } from "@/lib/email"
 import { checkRateLimit, rateLimitBody, clientIp } from "@/lib/rate-limit"
+import { readJsonBody } from "@/lib/read-json-body"
 
 const LIMITS = {
   name: 100,
@@ -72,28 +73,37 @@ export async function POST(request: Request) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  if (!user) {
-    // Anonymous path: capped hard per IP before any work happens.
-    const limit = checkRateLimit(`contact:${clientIp(request)}`, 5, 60 * 60_000)
-    if (!limit.allowed) {
-      return NextResponse.json(rateLimitBody(), {
-        status: 429,
-        headers: { "Retry-After": String(limit.retryAfterSeconds) },
-      })
-    }
+  // Both caller classes are capped (audit 03, fix #4): anonymous
+  // per IP, signed-in per account, so a session cannot be used to
+  // burn the Resend quota either.
+  const limit = user
+    ? checkRateLimit(`contact-user:${user.id}`, 10, 60 * 60_000)
+    : checkRateLimit(`contact:${clientIp(request)}`, 5, 60 * 60_000)
+  if (!limit.allowed) {
+    return NextResponse.json(rateLimitBody(), {
+      status: 429,
+      headers: { "Retry-After": String(limit.retryAfterSeconds) },
+    })
   }
 
-  let payload: {
+  const parsed = await readJsonBody(request, 16_384)
+  if (!parsed.ok) {
+    return NextResponse.json(
+      {
+        error:
+          parsed.status === 413
+            ? "That message is too large. Please shorten it and try again."
+            : "We couldn't read that message. Please try again.",
+      },
+      { status: parsed.status }
+    )
+  }
+  const payload = parsed.value as {
     name?: unknown
     email?: unknown
     department?: unknown
     subject?: unknown
     message?: unknown
-  }
-  try {
-    payload = await request.json()
-  } catch {
-    return NextResponse.json({ error: "We couldn't read that message. Please try again." }, { status: 400 })
   }
 
   const name = cleanSingleLine(payload.name, LIMITS.name)

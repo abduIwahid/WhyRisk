@@ -114,6 +114,16 @@ export async function middleware(request: NextRequest) {
     return redirectWithCookies(url)
   }
 
+  // Guests guessing /contact get the public contact page, not a
+  // login wall (audit E16). Signed-in staff keep the dashboard
+  // contact page at the same path.
+  if (!user && request.nextUrl.pathname === '/contact') {
+    const url = request.nextUrl.clone()
+    url.pathname = '/contact-us'
+    url.search = ''
+    return redirectWithCookies(url)
+  }
+
   if (!user && !isAuthRoute && !isPublicRoute && !isSessionFlowRoute && isProtectedArea) {
     const url = request.nextUrl.clone()
     // Remember the deep link so a successful sign-in can return the user

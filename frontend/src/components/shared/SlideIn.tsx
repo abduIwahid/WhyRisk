@@ -33,7 +33,7 @@ export function SlideIn({
   return (
     <motion.div
       className={className}
-      initial={fromLeft ? { opacity: 0, x: -76 } : { opacity: 0, y: 36 }}
+      initial={fromLeft ? { opacity: 1, x: -24 } : { opacity: 1, y: 14 }}
       whileInView={fromLeft ? { opacity: 1, x: 0 } : { opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-40px" }}
       transition={{

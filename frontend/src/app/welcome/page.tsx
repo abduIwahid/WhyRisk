@@ -94,7 +94,7 @@ export default function WelcomePage() {
     <div className="min-h-dvh bg-background text-foreground">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-none focus:bg-brand-text focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
       >
         Skip to content
       </a>
@@ -114,7 +114,7 @@ export default function WelcomePage() {
             eyebrow="Model facts"
             title={
               <>
-                Measured, <span className="text-primary">not marketed.</span>
+                Measured, <span className="text-brand-text">not marketed.</span>
               </>
             }
             sub="Every number below is a verified project fact."
@@ -163,7 +163,7 @@ export default function WelcomePage() {
                 ].map(([label, tag, tagClass]) => (
                   <li key={label} className="flex items-center justify-between gap-2 border-b border-foreground/[0.07] py-[9px] last:border-b-0">
                     <span>{label}</span>
-                    <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold ${tagClass}`}>{tag}</span>
+                    <span className={`whitespace-nowrap rounded-none px-2 py-0.5 text-[11px] font-bold ${tagClass}`}>{tag}</span>
                   </li>
                 ))}
               </ul>

@@ -32,7 +32,7 @@ export function PagesBento() {
         eyebrow="Live pages"
         title={
           <>
-            The product, <span className="text-primary">as shipped</span>
+            The product, <span className="text-brand-text">as shipped</span>
           </>
         }
       />
@@ -57,6 +57,8 @@ export function PagesBento() {
               <img
                 src={shot(p.path)}
                 alt={`WhyRisk ${p.label} page`}
+                width={1280}
+                height={800}
                 className="block h-auto w-full border border-border/70"
                 loading="lazy"
               />

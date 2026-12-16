@@ -56,35 +56,6 @@
        cards, rounded-lg controls) — the old token was consumed by
        nothing (QA Round 3, visual V16). */
   }
-  .dark {
-    --background: 6 20 27;
-    --foreground: 244 246 246;
-    --card: 13 43 62;
-    --card-foreground: 244 246 246;
-    --popover: 13 43 62;
-    --popover-foreground: 244 246 246;
-
-    --primary: 46 127 168;
-    --primary-foreground: 255 255 255;
-
-    --brand: 94 168 201;
-    /* On the ink background the light brand already passes (7.05:1). */
-    --brand-text: 94 168 201;
-    --brand-foreground: 6 20 27;
-
-    --secondary: 18 48 67;
-    --secondary-foreground: 244 246 246;
-    --muted: 18 48 67;
-    --muted-foreground: 159 179 184;
-    --accent: 18 48 67;
-    --accent-foreground: 244 246 246;
-    --destructive: 192 57 43;
-    --destructive-foreground: 255 255 255;
-    --destructive-text: 232 138 126;
-    --border: 29 58 74;
-    --input: 70 98 111;
-    --ring: 46 127 168;
-  }
 
   /* A visible keyboard focus indicator is guaranteed globally
      (QA Round 3, accessibility A17): components that define their own
@@ -155,7 +126,8 @@
 
   @keyframes reveal {
     from {
-      opacity: 0;
+      /* Visible-first: content is never gated on animation running. */
+      opacity: 1;
       transform: translateY(14px);
     }
     to {
@@ -323,6 +295,22 @@
   }
 }
 
+/* Animated dotted-grid background (public + auth surfaces): slow
+   background-position drift, transform/opacity-class cost only.
+   Static under prefers-reduced-motion. */
+.dot-drift {
+  background-image: radial-gradient(circle, rgba(87, 76, 214, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+  animation: dot-drift 28s linear infinite;
+}
+@keyframes dot-drift {
+  from { background-position: 0 0; }
+  to { background-position: 24px 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dot-drift { animation: none; }
+}
+
 /* Facts marquee (landing, 22 Nov 2026): the template testimonial
    section's infinite loop, CSS-driven. The track holds the card set
    twice; translating -50% loops it seamlessly. Paused under
@@ -333,6 +321,10 @@
 }
 .animate-marquee {
   animation: marquee-x 42s linear infinite;
+}
+.animate-marquee:hover,
+.animate-marquee:focus-within {
+  animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee {

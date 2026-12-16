@@ -10,12 +10,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // page changed on every crawl. The bare "/" is NOT listed: it
   // 308-redirects to /welcome (next.config redirects), and sitemaps
   // list canonical 200s only.
-  const lastModified = new Date("2026-10-28")
+  const lastModified = new Date("2026-12-16")
   return [
     { url: `${base}/welcome`, lastModified, changeFrequency: "monthly", priority: 1 },
     { url: `${base}/model-card`, lastModified, changeFrequency: "monthly", priority: 0.9 },
-    { url: `${base}/contact-us`, lastModified: new Date("2026-10-30"), changeFrequency: "monthly", priority: 0.6 },
-    { url: `${base}/privacy`, lastModified: new Date("2026-10-30"), changeFrequency: "monthly", priority: 0.5 },
-    { url: `${base}/terms`, lastModified: new Date("2026-10-30"), changeFrequency: "monthly", priority: 0.5 },
+    { url: `${base}/contact-us`, lastModified, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${base}/privacy`, lastModified, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${base}/terms`, lastModified, changeFrequency: "monthly", priority: 0.5 },
   ]
 }

@@ -84,11 +84,19 @@ async def lifespan(app: FastAPI):
     load_production_model()
     yield
 
+# Interactive docs are opt-in (ML_ENABLE_DOCS=1, local development):
+# a public Swagger UI + OpenAPI schema is free reconnaissance on a
+# key-gated clinical service (audit 03, fix #2).
+_DOCS_ENABLED = os.environ.get("ML_ENABLE_DOCS") == "1"
+
 app = FastAPI(
     title="WhyRisk ML Inference Service",
     description="FastAPI prediction and explainability service for early disease risk scoring.",
     version="1.0.0",
-    lifespan=lifespan
+    lifespan=lifespan,
+    docs_url="/docs" if _DOCS_ENABLED else None,
+    redoc_url="/redoc" if _DOCS_ENABLED else None,
+    openapi_url="/openapi.json" if _DOCS_ENABLED else None,
 )
 
 # -- CORS -- origins are explicit and configurable. A wildcard subdomain
@@ -98,13 +106,27 @@ def _allowed_origins() -> list[str]:
     raw = os.environ.get("ALLOWED_ORIGINS", "http://localhost:3000")
     return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
+# The browser never calls this service directly (Next.js proxies
+# server-side), so CORS stays narrow: no credentials, only the
+# methods and headers the proxy actually uses.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_allowed_origins(),
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "X-API-Key"],
 )
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    return response
 
 
 # -- Error hygiene -- clients get a generic message; details stay in logs.
@@ -124,6 +146,15 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 def require_api_key(x_api_key: str | None = Header(default=None, alias="X-API-Key")) -> None:
     expected = os.environ.get("ML_SERVICE_API_KEY")
     if not expected:
+        # Fail closed in production (audit 03, fix #3): on Vercel, or
+        # when ML_REQUIRE_API_KEY=1, a missing key must never silently
+        # unauthenticate predict/explain/retrain. Local dev and tests
+        # keep the explicit dev mode.
+        if os.environ.get("VERCEL") or os.environ.get("ML_REQUIRE_API_KEY") == "1":
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="ML service is not configured.",
+            )
         return  # dev mode: no key configured
     if x_api_key is None or not secrets.compare_digest(x_api_key, expected):
         raise HTTPException(
@@ -136,7 +167,7 @@ def require_api_key(x_api_key: str | None = Header(default=None, alias="X-API-Ke
 def read_root():
     return {
         "message": "Welcome to the WhyRisk Clinical Prediction Engine API.",
-        "documentation": "/docs",
+        "documentation": "/docs" if _DOCS_ENABLED else "disabled",
         "status": "active"
     }
 

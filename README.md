@@ -32,15 +32,16 @@ What is actually implemented and served today:
   model.
 - **Platform features:** patient and doctor records, appointments, and
   role-based access (patient / doctor / admin) enforced by Next.js
-  middleware and Supabase RLS (72 policies across the migrations).
+  middleware and Supabase RLS (106 policies across the migrations).
 
 What is **not** implemented yet: trained models for heart disease,
 chronic kidney disease, stroke, liver disease, breast cancer, and
 hypertension. Those six are roadmap items. The data model and parts of
 the UI refer to them, but no model exists for them today.
 
-The public demo is currently offline (the hosting projects were
-removed). This repository is the source of truth.
+The public demo is live at https://whyrisk.vercel.app, with the ML
+service at https://whyrisk-ml-abdu1wahid.vercel.app. This repository
+(https://github.com/abduIwahid/WhyRisk) is the source of truth.
 
 ## Architecture
 
@@ -54,15 +55,16 @@ ml-service/  FastAPI + scikit-learn / LightGBM
              - /predict, /explain, /model-status, /drift-status, /retrain
              - loads its model artifact from models/production/
 supabase/    PostgreSQL schema via migrations, RLS policies, seed SQL,
-             and six Edge Functions. The Edge Functions are currently not
-             invoked by the frontend - the Next.js API routes do that work.
+             and one Edge Function (send-alert). The Edge Function is
+             currently not invoked by the frontend - the Next.js API
+             routes do that work.
 ```
 
 ## Repository layout
 
 ```text
 frontend/                 Next.js app (see frontend/README.md)
-frontend/src/app/         routes: (auth), (dashboard), admin-portal, api/
+frontend/src/app/         routes: (auth), (dashboard), patient, api/
 frontend/scripts/         build helper + dev/ data-seeding script
 ml-service/app/           FastAPI application (main.py)
 ml-service/model_training/  train.py, seed_db.py
@@ -70,7 +72,7 @@ ml-service/tests/         pytest suite (clinical features, API, RLS)
 ml-service/data/          training dataset goes here (gitignored)
 ml-service/models/        trained artifacts land here (gitignored)
 supabase/migrations/      schema, RLS policies, seeds
-supabase/functions/       Edge Functions (not wired to the frontend yet)
+supabase/functions/       one Edge Function, send-alert (not wired to the frontend yet)
 scripts/                  Windows quick-start launchers for local dev
 docs/Case Study #U2013 ML-003.pdf   the internship case study for this project
 ```

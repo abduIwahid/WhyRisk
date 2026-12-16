@@ -54,7 +54,7 @@ export function LandingNav() {
               <a
                 key={l.label}
                 href={l.href}
-                className="font-mono text-xs font-bold uppercase tracking-widest text-foreground/60 transition hover:text-foreground"
+                className="font-mono text-xs font-bold uppercase tracking-widest text-foreground/70 transition hover:text-foreground"
               >
                 {l.label}
               </a>
@@ -62,7 +62,7 @@ export function LandingNav() {
               <Link
                 key={l.label}
                 href={l.href}
-                className="font-mono text-xs font-bold uppercase tracking-widest text-foreground/60 transition hover:text-foreground"
+                className="font-mono text-xs font-bold uppercase tracking-widest text-foreground/70 transition hover:text-foreground"
               >
                 {l.label}
               </Link>
@@ -77,7 +77,7 @@ export function LandingNav() {
               target="_blank"
               rel="noreferrer"
               aria-label="WhyRisk on GitHub"
-              className="flex h-10 w-10 items-center justify-center border border-border bg-transparent text-foreground/50 transition hover:bg-secondary hover:text-foreground"
+              className="flex h-11 w-11 items-center justify-center border border-border bg-transparent text-foreground/70 transition hover:bg-secondary hover:text-foreground"
             >
               <GithubIcon />
             </a>
@@ -86,14 +86,14 @@ export function LandingNav() {
               target="_blank"
               rel="noreferrer"
               aria-label="Abdul Wahid on LinkedIn"
-              className="flex h-10 w-10 items-center justify-center border border-border bg-transparent text-foreground/50 transition hover:bg-secondary hover:text-foreground"
+              className="flex h-11 w-11 items-center justify-center border border-border bg-transparent text-foreground/70 transition hover:bg-secondary hover:text-foreground"
             >
               <LinkedinIcon />
             </a>
           </div>
           <Link
             href="/signup"
-            className="hidden h-10 items-center bg-primary px-6 font-mono text-xs font-bold uppercase tracking-widest text-primary-foreground transition hover:bg-primary/90 active:scale-[0.96] md:flex"
+            className="hidden h-11 items-center bg-brand-text px-6 font-mono text-xs font-bold uppercase tracking-widest text-primary-foreground transition hover:bg-primary active:scale-[0.96] md:flex"
           >
             Get started
           </Link>
@@ -102,7 +102,7 @@ export function LandingNav() {
             onClick={() => setOpen(!open)}
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
-            className="p-1 text-foreground lg:hidden"
+            className="flex h-11 w-11 items-center justify-center text-foreground lg:hidden"
           >
             {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
@@ -137,7 +137,7 @@ export function LandingNav() {
           <Link
             href="/signup"
             onClick={() => setOpen(false)}
-            className="mt-3 flex w-full items-center justify-center bg-primary px-4 py-4 font-mono text-xs font-bold uppercase tracking-widest text-primary-foreground transition hover:bg-primary/90 active:scale-[0.96]"
+            className="mt-3 flex w-full items-center justify-center bg-brand-text px-4 py-4 font-mono text-xs font-bold uppercase tracking-widest text-primary-foreground transition hover:bg-primary/90 active:scale-[0.96]"
           >
             Get started
           </Link>

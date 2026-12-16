@@ -2,9 +2,17 @@ import type { Metadata } from "next"
 import LegalPage, { LegalSection, LegalList } from "@/components/shared/LegalPage"
 
 export const metadata: Metadata = {
-  title: "Privacy Policy: WhyRisk",
+  title: "Privacy Policy",
   description:
     "What information WhyRisk handles, why, and what choices you have. WhyRisk is an experimental clinical decision-support and research tool.",
+  alternates: { canonical: "/privacy" },
+  openGraph: {
+    type: "website",
+    siteName: "WhyRisk",
+    url: "/privacy",
+    title: "Privacy Policy: WhyRisk",
+    images: [{ url: "/og-card.png", width: 1200, height: 630, alt: "WhyRisk: Know your risk. See exactly why." }],
+  },
 }
 
 /**
@@ -26,7 +34,7 @@ export default function PrivacyPage() {
         <p>
           WhyRisk is operated by its maintainer (&ldquo;we&rdquo;, &ldquo;us&rdquo;). Questions about this policy
           or your information:{" "}
-          <a href="mailto:contact@abdulwahid.me" className="font-medium text-primary hover:underline">
+          <a href="mailto:contact@abdulwahid.me" className="font-medium text-brand-text hover:underline">
             contact@abdulwahid.me
           </a>
           .
@@ -131,7 +139,7 @@ export default function PrivacyPage() {
             "You can review the information on your profile in the app.",
             <>
               You can ask us to correct or delete your account and associated information by writing to{" "}
-              <a href="mailto:contact@abdulwahid.me" className="font-medium text-primary hover:underline">
+              <a href="mailto:contact@abdulwahid.me" className="font-medium text-brand-text hover:underline">
                 contact@abdulwahid.me
               </a>
               . Clinical records that form part of a care record may need to be retained where the care provider

@@ -371,21 +371,3 @@
   }
 }
 
-/* Infinite heartbeat trace (landing, 16 Dec 2026): the track holds
-   two identical 100vw ECG segments (200% wide); translating from
-   -50% to 0 flows the pattern left to right and loops seamlessly
-   at any viewport width or zoom level. Transform only. */
-@keyframes ecg-flow {
-  from { transform: translateX(-50%); }
-  to { transform: translateX(0); }
-}
-.animate-ecg-flow {
-  animation: ecg-flow 16s linear infinite;
-  will-change: transform;
-}
-@media (prefers-reduced-motion: reduce) {
-  .animate-ecg-flow {
-    animation: none;
-    transform: none;
-  }
-}

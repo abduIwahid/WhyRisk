@@ -109,7 +109,7 @@ export default function WelcomePage() {
       <main id="main-content">
         <LandingHero />
 
-        {/* ECG trace draws itself on scroll: hero -> stats bridge */}
+        {/* Straight hairline divider: hero -> stats bridge */}
         <EcgScrollDraw />
 
         {/* Honest facts — counting stats band (template Stats section) */}

@@ -7,7 +7,6 @@ import { createSpring, createTimeline, stagger } from "animejs"
 import { ArrowUpRight } from "lucide-react"
 import dynamic from "next/dynamic"
 import { Crosshair } from "@/components/landing/chrome"
-import { EcgInfinite } from "@/components/motion/EcgInfinite"
 import { Magnetic } from "@/components/motion/Magnetic"
 import { StatOrbs } from "@/components/motion/StatOrbs"
 
@@ -108,12 +107,6 @@ export function LandingHero() {
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
       />
-      {/* Infinite heartbeat running left to right across the full
-          screen in the hero background (16 Dec 2026): 100vw wide,
-          stretches on zoom out, repeats forever behind the content. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[34%] opacity-45">
-        <EcgInfinite heightClassName="h-[clamp(72px,12vw,140px)]" />
-      </div>
       {/* Technical borders + crosshairs */}
       <div aria-hidden="true" className="absolute inset-x-0 top-24 hidden h-px bg-foreground/[0.06] lg:block" />
       <div aria-hidden="true" className="absolute inset-x-0 bottom-24 hidden h-px bg-foreground/[0.06] lg:block" />

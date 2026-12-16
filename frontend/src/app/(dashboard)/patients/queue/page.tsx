@@ -52,8 +52,19 @@ export default async function RiskQueuePage({
     data: { user },
   } = await supabase.auth.getUser()
 
-  const { data: assignments, error: assignmentsError } = user
-    ? await supabase
+  // Admins oversee the whole queue, not just patients assigned to
+  // themselves — a super_admin typically has no (or few) personal
+  // assignments, so scoping to doctor_id = user.id left their queue
+  // empty. RLS already grants super_admin full access and scopes
+  // hospital_admin to their hospital, so dropping the doctor filter
+  // for admin roles is safe. Doctors keep the own-patients scope.
+  const { data: profile } = user
+    ? await supabase.from("profiles").select("role").eq("id", user.id).single()
+    : { data: null }
+  const isAdmin = profile?.role === "super_admin" || profile?.role === "hospital_admin"
+
+  let assignmentsQuery = user
+    ? supabase
         .from("doctor_patient_assignments")
         .select(`
           patient_id,
@@ -69,15 +80,22 @@ export default async function RiskQueuePage({
         // histories per assignment (QA Round 2, cluster 30).
         .order("created_at", { referencedTable: "patients.predictions", ascending: false })
         .limit(10, { referencedTable: "patients.predictions" })
-        .eq("doctor_id", user.id)
+    : null
+  if (assignmentsQuery && user && !isAdmin) {
+    assignmentsQuery = assignmentsQuery.eq("doctor_id", user.id)
+  }
+  const { data: assignments, error: assignmentsError } = assignmentsQuery
+    ? await assignmentsQuery
     : { data: null, error: null }
 
   const allRows: { patient: AssignedPatient; latest: PredictionRow }[] = []
   let unscored = 0
 
+  const seenPatients = new Set<string>()
   for (const assignment of assignments || []) {
     const patient = assignment.patients as unknown as AssignedPatient | null
-    if (!patient) continue
+    if (!patient || seenPatients.has(patient.id)) continue
+    seenPatients.add(patient.id)
     const preds = [...(patient.predictions || [])].sort(
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     )
@@ -101,7 +119,9 @@ export default async function RiskQueuePage({
         <p className="eyebrow">Doctor workspace</p>
         <h1 className="mt-1 text-2xl sm:text-3xl 2xl:text-4xl font-bold tracking-tight">High-risk queue</h1>
         <p className="mt-1 text-muted-foreground">
-          Your assigned patients, ordered by their latest risk score, highest first.
+          {isAdmin
+            ? "All assigned patients across doctors, ordered by their latest risk score, highest first."
+            : "Your assigned patients, ordered by their latest risk score, highest first."}
         </p>
       </div>
 

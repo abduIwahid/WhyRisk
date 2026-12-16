@@ -26,19 +26,19 @@ export default function GlobalError({
           alignItems: "center",
           justifyContent: "center",
           fontFamily: "system-ui, sans-serif",
-          background: "#F3F4FB",
-          color: "#212529",
+          background: "#F4F8FC",
+          color: "#1B2124",
           padding: "1rem",
         }}
       >
         <div style={{ maxWidth: "28rem", textAlign: "center" }}>
           <h1 style={{ fontSize: "1.5rem", marginBottom: "0.5rem" }}>WhyRisk ran into a problem</h1>
-          <p style={{ fontSize: "0.875rem", lineHeight: 1.6, color: "#41525B" }}>
+          <p style={{ fontSize: "0.875rem", lineHeight: 1.6, color: "#44586B" }}>
             The application failed to load. Please try again, if it keeps happening, come back in a few
             minutes.
           </p>
           {error.digest && (
-            <p style={{ fontFamily: "monospace", fontSize: "0.7rem", color: "#41525B" }}>
+            <p style={{ fontFamily: "monospace", fontSize: "0.7rem", color: "#44586B" }}>
               Reference: {error.digest}
             </p>
           )}
@@ -50,7 +50,7 @@ export default function GlobalError({
               padding: "0.5rem 1.25rem",
               borderRadius: "0.5rem",
               border: "none",
-              background: "#574CD6",
+              background: "#1F6FD6",
               color: "#FFFFFF",
               fontSize: "0.875rem",
               fontWeight: 600,

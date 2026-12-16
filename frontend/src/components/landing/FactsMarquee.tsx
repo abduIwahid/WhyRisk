@@ -1,10 +1,11 @@
-import { CornerAccents } from "@/components/shared/CornerAccents"
 import { Rails, SectionHead } from "@/components/landing/chrome"
 
 /**
  * On the record — the Watermelon testimonial section's marquee
  * mechanics (22 Nov 2026) carrying model-card FACTS instead of
- * testimonials: WhyRisk has no user testimonials to quote, and
+ * testimonials, flowing on the background between hairlines
+ * (16 Dec 2026 motion round, no card boxes): WhyRisk has no user
+ * testimonials to quote, and
  * inventing some for a health product would break the project's
  * honesty rule. Every card is a verbatim model-card fact.
  */
@@ -22,9 +23,8 @@ const FACTS: [string, string][] = [
 
 function FactCard({ k, v }: { k: string; v: string }) {
   return (
-    <div className="group relative w-[min(350px,85vw)] shrink-0 border border-border bg-card shadow-card transition-colors duration-300 hover:bg-secondary/40 md:w-[450px]">
-      <CornerAccents flush className="border-primary/50" />
-      <div className="flex h-full flex-col p-8">
+    <div className="group relative w-[min(350px,85vw)] shrink-0 border-l-2 border-primary/40 transition-colors duration-300 hover:border-brand md:w-[450px]">
+      <div className="flex h-full flex-col px-8 py-2">
         <div className="mb-4 font-mono text-[11px] font-bold uppercase tracking-widest text-brand-text">
           {"//"} {k}
         </div>

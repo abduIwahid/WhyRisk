@@ -115,10 +115,10 @@ export default function HeroScene() {
       const scrollT = Math.min(1, Math.max(0, window.scrollY / Math.max(1, height)))
       const rotY = time * 0.00004 + scrollT * 0.55
       const rotX = 0.18 + scrollT * 0.22
-      // Ribbon colour shifts primary -> deep violet as the visitor scrolls.
-      const cr = Math.round(lerp(107, 87, scrollT))
-      const cg = Math.round(lerp(99, 76, scrollT))
-      const cb = Math.round(lerp(255, 214, scrollT))
+      // Ribbon colour shifts accent -> deep blue as the visitor scrolls.
+      const cr = Math.round(lerp(51, 24, scrollT))
+      const cg = Math.round(lerp(133, 90, scrollT))
+      const cb = Math.round(lerp(240, 173, scrollT))
 
       // Indicator points, far to near.
       const projected = points

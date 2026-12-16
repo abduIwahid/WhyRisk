@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 
 /**
  * Shared chrome for the template-style landing sections (Watermelon
- * layout system, PrimeDental violet skin — Wadi, 22 Nov 2026):
+ * layout system, Aurora Clinical Blue skin — Wadi, 22 Nov 2026):
  * technical side rails, crosshairs at rail intersections, the mono
  * `// LABEL` eyebrow and the centred section head. Motion is applied
  * by the sections themselves (framer-motion variants, template

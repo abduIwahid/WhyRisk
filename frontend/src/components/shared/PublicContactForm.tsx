@@ -165,7 +165,7 @@ export function PublicContactForm() {
       <button
         type="submit"
         disabled={status === "sending"}
-        className="inline-flex h-11 items-center gap-2 rounded-none bg-brand-text px-6 text-sm font-semibold text-white transition hover:bg-primary disabled:opacity-60"
+        className="inline-flex h-11 items-center gap-2 rounded-none bg-primary px-6 text-sm font-semibold text-white transition hover:bg-brand-text disabled:opacity-60"
       >
         {status === "sending" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         {status === "sending" ? "Sending…" : "Send message"}

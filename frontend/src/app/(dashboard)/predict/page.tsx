@@ -211,7 +211,7 @@ export default function PredictPage() {
                     i < step
                       ? "border-primary bg-primary text-white"
                       : i === step
-                      ? "border-primary bg-primary/10 text-primary"
+                      ? "border-primary bg-primary/10 text-brand-text"
                       : "border-border bg-card text-muted-foreground"
                   }`}
                 >
@@ -258,7 +258,7 @@ export default function PredictPage() {
                   key={s}
                   className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm transition ${
                     selectedSymptoms.has(s)
-                      ? "border-primary bg-primary/10 text-primary font-medium"
+                      ? "border-primary bg-primary/10 text-brand-text font-medium"
                       : "border-border hover:border-primary/40 hover:bg-muted/40"
                   }`}
                 >
@@ -485,7 +485,7 @@ export default function PredictPage() {
                       {doc.avatar_url ? (
                         <Image src={doc.avatar_url} alt={doctorDisplayName(doc.full_name)} fill sizes="64px" className="object-cover" />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-brand text-sm font-bold text-white">
+                        <div className="flex h-full w-full items-center justify-center bg-primary text-sm font-bold text-white">
                           {doc.full_name?.split(" ").map((n) => n[0]).slice(0, 2).join("")}
                         </div>
                       )}

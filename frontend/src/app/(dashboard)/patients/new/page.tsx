@@ -641,7 +641,7 @@ export default function NewPatientPage() {
                         { testName: "", value: "", unit: "", recordedAt: new Date().toISOString().slice(0, 10) }
                       ]
                     })}
-                    className="text-xs font-bold text-primary hover:underline bg-primary/10 px-3 py-1.5 rounded-full transition-colors hover:bg-primary/20"
+                    className="text-xs font-bold text-brand-text hover:underline bg-primary/10 px-3 py-1.5 rounded-full transition-colors hover:bg-primary/20"
                   >
                     + Add Test
                   </button>

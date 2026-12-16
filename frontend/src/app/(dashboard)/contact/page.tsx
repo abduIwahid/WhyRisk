@@ -182,7 +182,7 @@ export default function ContactPage() {
             </div>
 
             {status === "sent" && (
-              <div role="status" className="p-4 bg-primary/10 text-primary rounded-xl border border-primary/20 text-sm font-medium flex items-start gap-3">
+              <div role="status" className="p-4 bg-primary/10 text-brand-text rounded-xl border border-primary/20 text-sm font-medium flex items-start gap-3">
                 <CheckCircle2 className="h-5 w-5 flex-shrink-0 mt-0.5" />
                 <p>Your message has been sent. Replies go to your account email address.</p>
               </div>

@@ -144,7 +144,7 @@ export function WhatIfSimulator({ baseline, originalProbability, originalSeverit
                 value={bmi}
                 onChange={(e) => setBmi(parseFloat(e.target.value))}
                 className="w-full"
-                style={{ accentColor: "#6B63FF" }}
+                style={{ accentColor: "#3385F0" }}
               />
             </div>
 

@@ -9,8 +9,10 @@ import { usePointerFine } from "./usePointerFine"
  * tilt — capped at 6° per axis — that leans the card toward the
  * cursor and springs back flat on leave. One wrapper, one set of
  * constants, so every tilted card behaves identically (Law of
- * Similarity). Marketing cards only: tilting data a clinician is
- * reading would fight readability, so dashboards never use this.
+ * Similarity). Used on the prediction result panel only (the peak
+ * moment, 16 Dec 2026 motion round, max 4 degrees there): tilting
+ * data a clinician is reading would fight readability, so working
+ * dashboard surfaces never use this.
  *
  * Renders the exact same DOM whether or not the effect is active —
  * the handlers simply stay detached on touch devices and for

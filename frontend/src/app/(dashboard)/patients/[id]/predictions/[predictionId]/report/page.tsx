@@ -209,7 +209,7 @@ export default async function PredictionReportPage({ params }: { params: { id: s
             <p className="mt-1.5 text-sm">
               Severity:{" "}
               {severity ? (
-                <span className="font-bold" style={{ color: SEVERITY_TEXT_COLOR[severity] ?? "#212529" }}>
+                <span className="font-bold" style={{ color: SEVERITY_TEXT_COLOR[severity] ?? "#1B2124" }}>
                   {severity}
                 </span>
               ) : (

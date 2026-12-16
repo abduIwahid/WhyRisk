@@ -19,13 +19,13 @@ export default function BrandMark({
     <>
       <path
         d="M16 62 H33 L41 45 L51 83 L63 27 L72 62 H82"
-        stroke="#F3F4FB"
+        stroke="#F4F8FC"
         strokeWidth="8"
         fill="none"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="94" cy="62" r="5.5" fill="#6B63FF" />
+      <circle cx="94" cy="62" r="5.5" fill="#E3EEFA" />
     </>
   );
 
@@ -39,7 +39,7 @@ export default function BrandMark({
 
   return (
     <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
-      <rect x="4" y="4" width="112" height="112" rx="0" fill="#574CD6" />
+      <rect x="4" y="4" width="112" height="112" rx="0" fill="#1F6FD6" />
       {pulse}
     </svg>
   );

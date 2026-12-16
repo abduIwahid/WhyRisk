@@ -2,26 +2,27 @@ import Link from "next/link"
 import { ArrowUpRight } from "lucide-react"
 import { GithubIcon, LinkedinIcon } from "@/components/landing/chrome"
 import BrandMark from "@/components/shared/BrandMark"
+import { Magnetic } from "@/components/motion/Magnetic"
 
 /**
  * Landing footer in the Watermelon template's structure (22 Nov
  * 2026): brand column + `//` link columns over a hairline, the
  * status strip (pulsing dot, loading-bar graphic, [ WHYRISK ]), and
  * the bottom row with the standing disclaimer. The template's dark
- * band becomes WhyRisk's deep violet (#574CD6) — the same surface as
+ * band becomes WhyRisk's deep blue (#185AAD) — the same surface as
  * the hero scrims and the login panel.
  */
 
 function ColTitle({ children }: { children: string }) {
   return (
-    <div className="mb-5 flex gap-2 font-mono text-xs tracking-widest text-[#E0DCFF]">
+    <div className="mb-5 flex gap-2 font-mono text-xs tracking-widest text-[#E3EEFA]">
       <span className="opacity-70">{"//"}</span> {children}
     </div>
   )
 }
 
 function FootLink({ href, children }: { href: string; children: string }) {
-  const cls = "mb-5 block text-sm text-white/80 transition-colors hover:text-white"
+  const cls = "link-grow mb-5 block w-fit text-sm text-white/85 transition-colors hover:text-white"
   return href.startsWith("#") || href.startsWith("/#") ? (
     <a href={href} className={cls}>
       {children}
@@ -35,7 +36,7 @@ function FootLink({ href, children }: { href: string; children: string }) {
 
 export function LandingFooter() {
   return (
-    <footer className="relative mt-6 overflow-hidden bg-[#574CD6] font-mono text-white">
+    <footer className="relative mt-6 overflow-hidden bg-[#185AAD] font-mono text-white">
       {/* Crosshairs at the top corners (template detail) */}
       <div aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-8 w-8">
         <div className="absolute left-4 top-0 h-full w-px bg-white/15" />
@@ -53,16 +54,18 @@ export function LandingFooter() {
             <h3 className="mb-6 font-sans text-3xl tracking-tight text-white md:text-5xl">
               Risk, explained.
             </h3>
-            <p className="mb-8 max-w-md text-sm leading-relaxed text-white/60">
+            <p className="mb-8 max-w-md text-sm leading-relaxed text-white/85">
               An experimental clinical decision-support tool: a trained diabetes model whose every
               score shows its reasons, in plain language.
             </p>
+            <Magnetic strength={0.32} max={8}>
             <Link
               href="/signup"
-              className="inline-flex w-fit items-center justify-center bg-white px-8 py-4 font-mono text-xs font-bold uppercase tracking-widest text-[#574CD6] transition hover:bg-white/90 active:scale-[0.96]"
+              className="inline-flex min-h-11 w-fit items-center justify-center bg-white px-8 py-4 font-mono text-xs font-bold uppercase tracking-widest text-[#185AAD] transition hover:bg-secondary active:scale-[0.96]"
             >
               Create your account <ArrowUpRight className="ml-2 h-4 w-4" />
             </Link>
+            </Magnetic>
           </div>
 
           <div className="grid grid-cols-2 gap-8 md:grid-cols-3 lg:col-span-7 lg:pl-8">
@@ -100,17 +103,17 @@ export function LandingFooter() {
             }}
           />
           <div className="relative z-10 flex items-center gap-3">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-[#E0DCFF] shadow-[0_0_8px_rgba(224,220,255,0.7)]" />
-            <span className="font-mono text-xs uppercase tracking-widest text-[#E0DCFF]">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-[#E3EEFA] shadow-[0_0_8px_rgba(227,238,250,0.7)]" />
+            <span className="font-mono text-xs uppercase tracking-widest text-[#E3EEFA]">
               Model live: Diabetes v1
             </span>
           </div>
           <div aria-hidden="true" className="hidden items-center gap-[2px] opacity-80 lg:flex">
             {Array.from({ length: 30 }).map((_, i) => (
-              <div key={i} className={`h-4 w-1.5 ${i < 12 ? "bg-[#E0DCFF]" : "bg-white/15"}`} />
+              <div key={i} className={`h-4 w-1.5 ${i < 12 ? "bg-[#E3EEFA]" : "bg-white/15"}`} />
             ))}
           </div>
-          <div className="relative z-10 font-mono text-xs tracking-widest text-[#E0DCFF]">
+          <div className="relative z-10 font-mono text-xs tracking-widest text-[#E3EEFA]">
             [ WHYRISK ]
           </div>
         </div>
@@ -121,16 +124,16 @@ export function LandingFooter() {
             <BrandMark className="h-8 w-8 shrink-0" />
             <span className="font-sans text-lg font-bold tracking-tight text-white">WhyRisk</span>
             <div className="ml-5 hidden flex-col border-l border-white/15 pl-6 md:flex">
-              <span className="text-xs tracking-widest text-white/50">Risk, explained.</span>
-              <span className="text-xs tracking-widest text-white/50">Measured, not marketed.</span>
+              <span className="text-xs tracking-widest text-white/85">Risk, explained.</span>
+              <span className="text-xs tracking-widest text-white/85">Measured, not marketed.</span>
             </div>
           </div>
-          <p className="max-w-[520px] text-[11px] uppercase leading-relaxed tracking-widest text-white/50">
+          <p className="max-w-[520px] text-[11px] uppercase leading-relaxed tracking-widest text-white/85">
             Not a certified medical device. Does not replace professional diagnosis. Built during a
             machine-learning internship at Ezitech Institute, Islamabad.
           </p>
           <div className="flex flex-col items-start gap-3 xl:items-end">
-            <div className="flex items-center gap-2 font-mono text-xs tracking-widest text-[#E0DCFF]">
+            <div className="flex items-center gap-2 font-mono text-xs tracking-widest text-[#E3EEFA]">
               <span className="opacity-70">{"//"}</span> CONNECT
             </div>
             <div className="flex items-center gap-3">

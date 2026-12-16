@@ -31,7 +31,7 @@ function Cell({
 }) {
   return (
     <motion.div variants={itemVariants}>
-      <div className="group relative h-full min-h-[240px] w-full overflow-hidden border border-border bg-card shadow-card transition-colors duration-300 hover:bg-secondary/40">
+      <div className="group relative h-full min-h-[240px] w-full overflow-hidden border border-border bg-card shadow-card transition duration-300 hover:-translate-y-1 hover:bg-secondary/40 hover:shadow-premium">
         <CornerAccents flush className="border-primary/50" />
         <span className="absolute left-6 top-6 z-10 font-mono text-[10px] uppercase tracking-widest text-muted-foreground transition-colors group-hover:text-foreground">
           [ {tag} ]

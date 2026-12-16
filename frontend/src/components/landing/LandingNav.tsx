@@ -5,13 +5,14 @@ import Link from "next/link"
 import { Menu, X } from "lucide-react"
 import { GithubIcon, LinkedinIcon } from "@/components/landing/chrome"
 import BrandMark from "@/components/shared/BrandMark"
+import { Magnetic } from "@/components/motion/Magnetic"
 
 /**
  * Landing navbar in the Watermelon template's pattern (22 Nov 2026):
  * fixed, transparent over the hero, frosted surface after 20px of
  * scroll; logo left, mono section links centre (lg+), icon boxes and
  * a solid GET STARTED right; hamburger panel on mobile. Skinned to
- * the PrimeDental violet tokens.
+ * the Aurora Clinical Blue tokens.
  */
 const LINKS = [
   { label: "Risk check", href: "#check" },
@@ -54,7 +55,7 @@ export function LandingNav() {
               <a
                 key={l.label}
                 href={l.href}
-                className="font-mono text-xs font-bold uppercase tracking-widest text-foreground/70 transition hover:text-foreground"
+                className="link-grow flex min-h-11 items-center font-mono text-xs font-bold uppercase tracking-widest text-foreground/75 transition hover:text-brand-text"
               >
                 {l.label}
               </a>
@@ -62,7 +63,7 @@ export function LandingNav() {
               <Link
                 key={l.label}
                 href={l.href}
-                className="font-mono text-xs font-bold uppercase tracking-widest text-foreground/70 transition hover:text-foreground"
+                className="link-grow flex min-h-11 items-center font-mono text-xs font-bold uppercase tracking-widest text-foreground/75 transition hover:text-brand-text"
               >
                 {l.label}
               </Link>
@@ -91,12 +92,14 @@ export function LandingNav() {
               <LinkedinIcon />
             </a>
           </div>
+          <Magnetic strength={0.32} max={8} className="hidden md:block">
           <Link
             href="/signup"
-            className="hidden h-11 items-center bg-brand-text px-6 font-mono text-xs font-bold uppercase tracking-widest text-primary-foreground transition hover:bg-primary active:scale-[0.96] md:flex"
+            className="hidden h-11 items-center bg-primary px-6 font-mono text-xs font-bold uppercase tracking-widest text-primary-foreground transition hover:bg-brand-text active:scale-[0.96] md:flex"
           >
             Get started
           </Link>
+          </Magnetic>
           <button
             type="button"
             onClick={() => setOpen(!open)}
@@ -137,7 +140,7 @@ export function LandingNav() {
           <Link
             href="/signup"
             onClick={() => setOpen(false)}
-            className="mt-3 flex w-full items-center justify-center bg-brand-text px-4 py-4 font-mono text-xs font-bold uppercase tracking-widest text-primary-foreground transition hover:bg-primary/90 active:scale-[0.96]"
+            className="mt-3 flex w-full items-center justify-center bg-primary px-4 py-4 font-mono text-xs font-bold uppercase tracking-widest text-primary-foreground transition hover:bg-brand-text active:scale-[0.96]"
           >
             Get started
           </Link>

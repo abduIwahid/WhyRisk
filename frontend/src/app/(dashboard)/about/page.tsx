@@ -19,19 +19,19 @@ export default function AboutPage() {
   return (
     <div className="space-y-10 max-w-6xl mx-auto pb-10">
       {/* Novena-inspired Hero Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-primary p-8 sm:p-12 text-white shadow-card">
+      <div className="relative overflow-hidden rounded-2xl bg-brand-text p-8 sm:p-12 text-white shadow-card">
         <div className="relative z-10 max-w-2xl space-y-4">
-          <p className="flex items-center gap-2 text-[11px] font-medium text-[#E0DCFF]">
+          <p className="flex items-center gap-2 text-[11px] font-medium text-[#E3EEFA]">
             <Sparkles className="h-3.5 w-3.5" /> Healthcare & Decision Support
           </p>
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
             Clinical AI that shows its reasons
           </h1>
-          <p className="text-sm sm:text-base text-white/75 leading-relaxed">
+          <p className="text-sm sm:text-base text-white/85 leading-relaxed">
             WhyRisk bridges the gap between traditional clinical care and predictive machine learning, giving doctors diabetes risk screening and risk insights they can inspect, not just trust.
           </p>
           <div className="flex flex-wrap gap-4 pt-2">
-            <Link href="/patients/new" className="inline-flex items-center justify-center rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand/90">
+            <Link href="/patients/new" className="inline-flex items-center justify-center rounded-lg bg-white px-5 py-3 text-sm font-semibold text-brand-text transition hover:bg-secondary">
               New Patient Risk Assessment <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
             <Link href="/doctors" className="inline-flex items-center justify-center rounded-lg border border-white/30 bg-white/5 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
@@ -51,7 +51,7 @@ export default function AboutPage() {
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary mb-4">
               <Stethoscope className="h-6 w-6" />
             </div>
-            <span className="text-xs font-medium text-primary">Explainable AI</span>
+            <span className="text-xs font-medium text-brand-text">Explainable AI</span>
             <h3 className="text-lg font-bold mt-1">Predictive Risk Assessment</h3>
             <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
               Diabetes risk calculation powered by a trained ML model (LightGBM, CDC BRFSS 2015), plus a rule-based symptom screening wizard for triage. Models for further conditions are on the roadmap.
@@ -64,10 +64,10 @@ export default function AboutPage() {
 
         <div className="rounded-xl border bg-card p-6 shadow-card transition flex flex-col justify-between">
           <div>
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#6B63FF]/10 text-[#6B63FF] mb-4">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#3385F0]/10 text-[#185AAD] mb-4">
               <Clock className="h-6 w-6" />
             </div>
-            <span className="text-xs font-medium text-[#6B63FF]">Service Facts</span>
+            <span className="text-xs font-medium text-[#185AAD]">Service Facts</span>
             <h3 className="text-lg font-bold mt-1">Clinical AI Service</h3>
             <ul className="text-xs space-y-2 text-muted-foreground mt-3">
               <li className="flex justify-between border-b pb-1"><span>Trained model:</span> <span className="font-semibold text-foreground">Diabetes (LightGBM)</span></li>

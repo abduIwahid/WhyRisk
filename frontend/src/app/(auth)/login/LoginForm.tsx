@@ -218,11 +218,11 @@ export function LoginForm({
       <div className="relative z-10 grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-none border border-border shadow-premium md:grid-cols-2">
         <CornerAccents flush className="z-20 border-primary/60" />
         {/* Brand / marketing panel */}
-        <div className="relative hidden flex-col justify-between overflow-hidden bg-[#574CD6] p-10 text-white md:flex">
+        <div className="relative hidden flex-col justify-between overflow-hidden bg-[#185AAD] p-10 text-white md:flex">
           {/* Step B: stethoscope photo as the panel's blurred backdrop
-              under a navy tint — background only, the feature list
+              under a deep-blue tint — background only, the feature list
               above it stays crisp. */}
-          <AuthPhotoBackdrop tintClassName="bg-[#574CD6]/[0.92]" />
+          <AuthPhotoBackdrop tintClassName="bg-[#185AAD]/[0.92]" />
           <BrandMark variant="glyph" className="pointer-events-none absolute -bottom-14 -right-10 h-72 w-72 opacity-[0.06]" />
           <SlideIn direction="left" className="relative z-10">
             <div className="flex items-center gap-2.5">
@@ -246,7 +246,7 @@ export function LoginForm({
           </div>
           </SlideIn>
           <SlideIn direction="left" delay={0.2} className="relative z-10">
-            <p className="text-xs text-white/60">One workspace for patients, doctors and admins.</p>
+            <p className="text-xs text-white/85">One workspace for patients, doctors and admins.</p>
           </SlideIn>
         </div>
 

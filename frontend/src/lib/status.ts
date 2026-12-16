@@ -18,7 +18,7 @@ export const SEVERITY_HEX = {
   Moderate: "#D97706", // fill value — see the Moderate rule above
   High: "#C0392B",
   Critical: "#C0392B",
-  Unknown: "#5F6376",
+  Unknown: "#44586B",
 } as const
 
 /** Severity hexes for TEXT contexts — identical to SEVERITY_HEX except
@@ -28,7 +28,7 @@ export const SEVERITY_TEXT_HEX = {
   Moderate: "#A85008",
   High: "#C0392B",
   Critical: "#C0392B",
-  Unknown: "#5F6376",
+  Unknown: "#44586B",
 } as const
 
 export type SeverityName = keyof typeof SEVERITY_HEX
@@ -97,7 +97,7 @@ export function appointmentStatusClass(status?: string | null): string {
     case "Requested":
       return "bg-[#FDF0DC] text-[#A85008] border-[#D97706]/25"
     case "Confirmed":
-      return "bg-[#6B63FF]/10 text-[#574CD6] border-[#6B63FF]/25"
+      return "bg-[#3385F0]/10 text-[#185AAD] border-[#3385F0]/25"
     case "Completed":
       return "bg-[#E2F0E6] text-[#1E7A46] border-[#1E7A46]/25"
     case "Cancelled":
@@ -156,14 +156,14 @@ export function availabilityInfo(status?: string | null): AvailabilityInfo {
  * five in-between blues that exist nowhere else in the product.
  */
 export const DISEASE_CHART_COLORS: string[] = [
-  "#574CD6", // Primary
-  "#6B63FF", // Accent
-  "#574CD6", // brand text steel
-  "#5F6376", // Unknown grey
-  "#212529", // Ink
-  "#9FB6BF", // Light-derived steel (chart-only tint of #E5E7EB family)
-  "#6B63FF",
-  "#574CD6",
+  "#185AAD", // Primary
+  "#3385F0", // Accent
+  "#185AAD", // brand text steel
+  "#44586B", // Unknown grey
+  "#1B2124", // Ink
+  "#7FA8CC", // Light-derived steel (chart-only tint of #D5E2EE family)
+  "#3385F0",
+  "#185AAD",
 ]
 
 /** Banner recipes (QA Round 3, visual V13): one per intent, product-wide. */
@@ -171,8 +171,8 @@ export const BANNER_CLASSES = {
   success: "border-[#1E7A46]/30 bg-[#E2F0E6] text-[#1E7A46]",
   warning: "border-[#D97706]/30 bg-[#FDF0DC] text-[#A85008]",
   error: "border-[#C0392B]/30 bg-[#FAE9E7] text-[#C0392B]",
-  info: "border-[#6B63FF]/30 bg-[#6B63FF]/10 text-[#574CD6]",
+  info: "border-[#3385F0]/30 bg-[#3385F0]/10 text-[#185AAD]",
 } as const
 
 /** Neutral accent bar fill for metric bars (QA Round 3, visual V3). */
-export const ACCENT_BAR_CLASS = "bg-[#6B63FF]"
+export const ACCENT_BAR_CLASS = "bg-[#3385F0]"

@@ -4,6 +4,7 @@ import { useMemo } from "react"
 import { motion } from "framer-motion"
 import Link from "next/link"
 import { SlideIn } from "@/components/shared/SlideIn"
+import { TiltCard } from "@/components/motion/TiltCard"
 import { CountUp } from "@/components/shared/CountUp"
 import { ArrowLeft, Printer } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -38,7 +39,7 @@ export function PredictionDetailView({
   // which would read as a confident low-risk result (QA Round 1, item 90).
   const probability = prediction.probability ?? null
   const severity = prediction.severity ?? "Unknown"
-  const gaugeColor = SEVERITY_GAUGE_COLOR[severity] ?? "#6B63FF"
+  const gaugeColor = SEVERITY_GAUGE_COLOR[severity] ?? "#3385F0"
   const patientName = patient?.demographics?.full_name || patient?.demographics?.name ||
     `${patient?.demographics?.first_name || ""} ${patient?.demographics?.last_name || ""}`.trim() || "Unknown Patient"
 
@@ -90,6 +91,7 @@ export function PredictionDetailView({
       <div className="grid gap-6 md:grid-cols-3">
         <div className="md:col-span-1 space-y-6">
           <SlideIn direction="up">
+          <TiltCard max={4}>
           <Card>
             <CardHeader>
               <CardTitle>Assessment Summary</CardTitle>
@@ -143,6 +145,7 @@ export function PredictionDetailView({
               </div>
             </CardContent>
           </Card>
+          </TiltCard>
           </SlideIn>
 
           <SlideIn direction="up" delay={0.08}>

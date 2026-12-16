@@ -10,50 +10,57 @@
 
 @layer base {
   :root {
-    /* PrimeDental violet (adopted 22 Nov 2026, Wadi’s pick) — violet primary
-       #6B63FF, soft lavender paper #F3F4FB, ink text #212529. Flat surfaces, 1px borders, layered soft shadows. */
-    --background: 243 244 251;
-    --foreground: 33 37 41;
-    /* Locked Midnight Clinical card surface (QA Round 2, cluster 26):
-       the palette's Card is #EEEFFA, not white — this token was the one
-       surface that had drifted from the approved palette. */
+    /* Aurora Clinical Blue (Wadi final, 16 Dec 2026) replaces Palette A
+       violet site-wide for readability. Paper #F4F8FC, ink #1B2124,
+       primary button #1F6FD6 (white label 4.88:1), accent #3385F0
+       (large display / ECG / graphics only, 3.42:1 on paper), soft
+       #E3EEFA. Flat surfaces, 1px borders, layered soft shadows.
+       Tokens stay RGB triplets so Tailwind alpha utilities compile
+       (rgb(var(--x) / <alpha-value>) in tailwind.config.ts). */
+    --background: 244 248 252;
+    --foreground: 27 33 36;
     --card: 255 255 255;
-    --card-foreground: 33 37 41;
+    --card-foreground: 27 33 36;
     --popover: 255 255 255;
-    --popover-foreground: 33 37 41;
+    --popover-foreground: 27 33 36;
 
-    --primary: 107 99 255;
-    --primary-foreground: 245 246 255;
+    /* Button primary: white label measures 4.88:1. */
+    --primary: 31 111 214;
+    --primary-foreground: 255 255 255;
 
-    --brand: 107 99 255;
-    /* Text-safe deepening of the brand blue: #6B63FF measures 4.10:1 on
-       paper and 3.76:1 on card — below the 4.5:1 small-text floor.
-       #574CD6 passes on paper (5.19:1), card (4.75:1) and white (5.63:1).
-       Graphics, bars and large display text keep --brand. */
-    --brand-text: 87 76 214;
-    --brand-foreground: 245 246 255;
+    /* Accent: ECG traces, bars, large display only (3.42:1 on paper,
+       below the small-text floor by design). */
+    --brand: 51 133 240;
+    /* Text-safe deepening of the primary for small text and large blue
+       surfaces: #1F6FD6 measures 4.15:1 on soft #E3EEFA, below the
+       4.5:1 floor; #185AAD passes on paper (6.34:1), white (6.76:1)
+       and soft (5.76:1), and white/80 text passes on it (4.96:1). */
+    --brand-text: 24 90 173;
+    --brand-foreground: 255 255 255;
 
-    --secondary: 236 234 255;
-    --secondary-foreground: 87 76 214;
-    --muted: 238 239 250;
-    --muted-foreground: 95 99 118;
-    --accent: 236 234 255;
-    --accent-foreground: 87 76 214;
+    --secondary: 227 238 250;
+    --secondary-foreground: 24 90 173;
+    --muted: 234 242 250;
+    /* #44586B: 6.90:1 on paper, 7.36:1 on card, 6.26:1 on soft. */
+    --muted-foreground: 68 88 107;
+    --accent: 227 238 250;
+    --accent-foreground: 24 90 173;
     --destructive: 192 57 43;
     --destructive-foreground: 255 255 255;
     /* Text on destructive TINTS (bg-destructive/10) uses this deeper
        red (QA Round 3, accessibility A4): the fill red measures
-       3.99–4.34:1 on its own tints, below the 4.5:1 small-text floor. */
+       3.99-4.34:1 on its own tints, below the 4.5:1 small-text floor. */
     --destructive-text: 169 50 38;
-    --border: 229 231 235;
+    --border: 213 226 238;
     /* Control borders are a SEPARATE token from decorative dividers
        (QA Round 3, accessibility A2): --border stays light for
-       hairlines, while --input carries the ≥3:1 contrast WCAG 1.4.11
-       requires for the boundary of an interactive control. */
-    --input: 132 138 163;
-    --ring: 107 99 255;
+       hairlines, while --input (#6E87A0, 3.49:1 on paper, 3.73:1 on
+       card) carries the >=3:1 contrast WCAG 1.4.11 requires for the
+       boundary of an interactive control. */
+    --input: 110 135 160;
+    --ring: 31 111 214;
     /* No --radius token: radii are set per component (rounded-xl
-       cards, rounded-lg controls) — the old token was consumed by
+       cards, rounded-lg controls) - the old token was consumed by
        nothing (QA Round 3, visual V16). */
   }
 
@@ -235,6 +242,38 @@
   }
 }
 
+  /* Link underline that grows from the left on hover/focus - the
+     shared treatment for text links on public surfaces. Transform
+     only; the resting state keeps a visible hairline so the link
+     never depends on hover to read as a link. */
+  .link-grow {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: 0 calc(100% - 9px);
+    background-size: 100% 1px;
+    transition: background-size 0.3s cubic-bezier(0.22, 0.8, 0.3, 1);
+    padding-bottom: 2px;
+  }
+  .link-grow:hover, .link-grow:focus-visible {
+    background-size: 100% 3px;
+  }
+
+  /* Flowing-row hover: content rows (feature list, scope list) lift
+     a hair and take a soft wash - depth without a fixed box. */
+  .row-flow {
+    transition: transform 0.3s cubic-bezier(0.22, 0.8, 0.3, 1),
+      background-color 0.3s ease;
+  }
+  .row-flow:hover {
+    transform: translateY(-2px);
+    background-color: rgb(var(--secondary) / 0.45);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .row-flow { transition: none; }
+    .row-flow:hover { transform: none; }
+    .link-grow { transition: none; }
+  }
+
 /* Print: when a .print-report is on the page, it prints alone with its
    colours intact — everything outside it is hidden and elements marked
    .print-hidden are removed entirely. When NO report is on the page,
@@ -299,7 +338,7 @@
    background-position drift, transform/opacity-class cost only.
    Static under prefers-reduced-motion. */
 .dot-drift {
-  background-image: radial-gradient(circle, rgba(87, 76, 214, 0.08) 1px, transparent 1px);
+  background-image: radial-gradient(circle, rgba(31, 111, 214, 0.10) 1px, transparent 1px);
   background-size: 24px 24px;
   animation: dot-drift 28s linear infinite;
 }

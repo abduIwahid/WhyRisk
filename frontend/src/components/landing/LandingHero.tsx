@@ -6,6 +6,8 @@ import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer
 import { ArrowUpRight } from "lucide-react"
 import dynamic from "next/dynamic"
 import { Crosshair } from "@/components/landing/chrome"
+import { Magnetic } from "@/components/motion/Magnetic"
+import { StatOrbs } from "@/components/motion/StatOrbs"
 
 // 3D hero layer, lazy and client-only: SSR content and first paint
 // never wait for the scene (audit E1 pattern, not repeated).
@@ -15,10 +17,11 @@ const HeroScene = dynamic(() => import("@/components/landing/HeroScene"), {
 
 /**
  * Landing hero in the Watermelon template's composition (22 Nov
- * 2026), skinned to PrimeDental violet: centred badge, two-line
+ * 2026), skinned to Aurora Clinical Blue: centred badge, two-line
  * display heading with a rotating final word (template timings:
- * 2.8s cycle, blur/y swap), mono subheading, solid + outline CTAs,
- * a proof-chip strip, and the fanned screenshot collage in browser
+ * 2.8s cycle, blur/y swap), mono subheading, magnetic solid +
+ * outline CTAs, spring-physics stat orbs (16 Dec 2026 motion round,
+ * replacing the proof chips), and the fanned screenshot collage in browser
  * frames (template IMAGE_POSITIONS) — the frames hold captures of WhyRisk's own
  * pages, self-hosted under /public/landing.
  */
@@ -82,7 +85,7 @@ export function LandingHero() {
 
   return (
     <section className="relative flex min-h-dvh w-full flex-col justify-center overflow-hidden pb-24 pt-36 font-mono">
-      {/* Dot grid + violet ambient glow (template layers, re-skinned) */}
+      {/* Dot grid + blue ambient glow (template layers, re-skinned) */}
       <div aria-hidden="true" className="dot-drift absolute inset-0" />
       <HeroScene />
       <motion.div
@@ -91,7 +94,7 @@ export function LandingHero() {
         style={{
           translateY: "-60%",
           background:
-            "radial-gradient(ellipse at center, rgba(107,99,255,0.10) 0%, rgba(107,99,255,0.04) 40%, transparent 70%)",
+            "radial-gradient(ellipse at center, rgba(51,133,240,0.10) 0%, rgba(51,133,240,0.04) 40%, transparent 70%)",
         }}
         initial={false}
         animate={{ opacity: 1, scale: 1 }}
@@ -121,7 +124,7 @@ export function LandingHero() {
           </motion.div>
 
           <motion.div variants={itemVariants}>
-            <h1 className="mb-8 font-sans text-[clamp(42px,7vw,80px)] font-bold leading-[0.98] tracking-tight text-foreground">
+            <h1 className="mb-8 font-sans text-[clamp(40px,7vw,80px)] font-bold leading-[1.12] tracking-tight text-foreground">
               <span className="block">Know your risk.</span>
               <span className="block">
               See exactly{" "}
@@ -151,38 +154,31 @@ export function LandingHero() {
             </p>
           </motion.div>
 
-          <motion.div variants={itemVariants} className="flex flex-col gap-4 sm:flex-row">
+          <motion.div variants={itemVariants} className="flex flex-col items-center gap-4 sm:flex-row">
+            <Magnetic strength={0.32} max={8}>
             <Link
               href="/signup"
-              className="group inline-flex items-center justify-center gap-2 bg-brand-text px-8 py-3.5 text-sm font-bold text-primary-foreground transition hover:bg-primary active:scale-[0.97]"
+              className="group inline-flex min-h-11 items-center justify-center gap-2 bg-primary px-8 py-3.5 shadow-[0_14px_30px_-12px_rgba(24,90,173,0.55)] text-sm font-bold text-primary-foreground transition hover:bg-brand-text active:scale-[0.97]"
             >
               Create your account
               <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
             </Link>
+            </Magnetic>
             <a
               href="#how"
-              className="inline-flex items-center justify-center border border-foreground/20 px-8 py-3.5 text-sm font-bold text-foreground transition hover:bg-white/60 active:scale-[0.97]"
+              className="inline-flex min-h-11 items-center justify-center border border-foreground/25 px-8 py-3.5 text-sm font-bold text-foreground transition hover:-translate-y-0.5 hover:border-primary hover:bg-white/70 hover:shadow-card active:scale-[0.97]"
             >
               How the model works
             </a>
           </motion.div>
 
-          <motion.div variants={itemVariants} className="mt-16 flex flex-col items-center gap-4">
+          <motion.div variants={itemVariants} className="mt-14 flex w-full flex-col items-center gap-2">
             <div className="flex items-center gap-3 font-mono text-xs uppercase tracking-widest text-muted-foreground">
               <span className="h-px w-8 bg-foreground/15" />
               Verified model facts
               <span className="h-px w-8 bg-foreground/15" />
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
-              {["0.8222 AUC-ROC", "70,692 records", "SHAP explained"].map((chip) => (
-                <span
-                  key={chip}
-                  className="border border-border bg-white/50 px-4 py-2 text-xs font-bold uppercase tracking-wider text-foreground/70"
-                >
-                  {chip}
-                </span>
-              ))}
-            </div>
+            <StatOrbs />
           </motion.div>
         </motion.div>
 

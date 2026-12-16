@@ -10,6 +10,7 @@ import { ScoreBento } from "@/components/landing/ScoreBento"
 import { Section, SectionHead } from "@/components/landing/chrome"
 import { GuestRiskCheck } from "@/components/shared/GuestRiskCheck"
 import { SlideIn } from "@/components/shared/SlideIn"
+import { EcgScrollDraw } from "@/components/motion/EcgScrollDraw"
 import { StatsBand } from "@/components/shared/StatsBand"
 
 export const metadata: Metadata = {
@@ -61,7 +62,7 @@ const jsonLd = {
 /*  (Wadi, 22 Nov 2026): navbar, centred hero with rotating word and   */
 /*  screenshot collage, counting stats, feature bento, score bento,    */
 /*  components bento, live-pages browser frame, facts marquee, and     */
-/*  the template footer — all skinned in the PrimeDental violet        */
+/*  the template footer — all skinned in the Aurora Clinical Blue        */
 /*  palette he selected, never the template's lime/dark.               */
 /*                                                                     */
 /*  Every number on this page is a verified project fact (see the      */
@@ -107,6 +108,9 @@ export default function WelcomePage() {
 
       <main id="main-content">
         <LandingHero />
+
+        {/* ECG trace draws itself on scroll: hero -> stats bridge */}
+        <EcgScrollDraw />
 
         {/* Honest facts — counting stats band (template Stats section) */}
         <Section id="model" className="scroll-mt-24 py-0 pb-24 md:pb-28 md:pt-4">
@@ -161,7 +165,7 @@ export default function WelcomePage() {
                   ["Symptom screening", "Rule-based, labelled", "bg-[#FDF0DC] text-[#A85008]"],
                   ["Patient / doctor portals & appointments", "Live", "bg-[#E2F0E6] text-[#1E7A46]"],
                 ].map(([label, tag, tagClass]) => (
-                  <li key={label} className="flex items-center justify-between gap-2 border-b border-foreground/[0.07] py-[9px] last:border-b-0">
+                  <li key={label} className="row-flow flex items-center justify-between gap-2 border-b border-foreground/[0.07] px-2 py-[11px] last:border-b-0">
                     <span>{label}</span>
                     <span className={`whitespace-nowrap rounded-none px-2 py-0.5 text-[11px] font-bold ${tagClass}`}>{tag}</span>
                   </li>
@@ -178,9 +182,9 @@ export default function WelcomePage() {
                   "Hypertension model",
                   "Asthma & COPD models",
                 ].map((label) => (
-                  <li key={label} className="flex items-center justify-between gap-2 border-b border-foreground/[0.07] py-[9px] last:border-b-0">
+                  <li key={label} className="row-flow flex items-center justify-between gap-2 border-b border-foreground/[0.07] px-2 py-[11px] last:border-b-0">
                     <span>{label}</span>
-                    <span className="whitespace-nowrap rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold text-muted-foreground">
+                    <span className="whitespace-nowrap rounded-none bg-muted px-2 py-0.5 text-[11px] font-bold text-muted-foreground">
                       In development
                     </span>
                   </li>

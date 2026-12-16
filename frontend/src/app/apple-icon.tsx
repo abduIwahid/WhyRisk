@@ -15,19 +15,19 @@ export default function AppleIcon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#574CD6",
+          background: "#1F6FD6",
         }}
       >
         <svg width="150" height="150" viewBox="0 0 120 120">
           <path
             d="M16 62 H33 L41 45 L51 83 L63 27 L72 62 H82"
             fill="none"
-            stroke="#F3F4FB"
+            stroke="#F4F8FC"
             strokeWidth="8"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <circle cx="94" cy="62" r="5.5" fill="#6B63FF" />
+          <circle cx="94" cy="62" r="5.5" fill="#E3EEFA" />
         </svg>
       </div>
     ),

@@ -78,22 +78,22 @@ export function DashboardClientView({
       className="space-y-8 2xl:space-y-10 max-w-[1600px] mx-auto pb-8"
     >
       {/* Hero Banner */}
-      <motion.div variants={itemVariants} className="relative overflow-hidden rounded-xl bg-primary p-6 sm:p-10 text-white shadow-card">
+      <motion.div variants={itemVariants} className="relative overflow-hidden rounded-xl bg-brand-text p-6 sm:p-10 text-white shadow-card">
         <div className="relative z-10 max-w-3xl space-y-4">
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.2, duration: 0.5 }}
-            className="flex items-center gap-2 text-[11px] font-medium text-[#E0DCFF]"
+            className="flex items-center gap-2 text-[11px] font-medium text-[#E3EEFA]"
           >
             <Sparkles className="h-4 w-4" /> WhyRisk: Clinical Intelligence Platform
           </motion.p>
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight">Your patients, scored and explained</h1>
-          <p className="text-sm sm:text-base text-white/75 leading-relaxed max-w-2xl">
+          <p className="text-sm sm:text-base text-white/85 leading-relaxed max-w-2xl">
             Patient risk scores, critical alerts, and model predictions for your facility, each score with the factors behind it.
           </p>
           <div className="flex flex-wrap items-center gap-4 pt-4">
-            <Link href="/patients/new" className="inline-flex items-center justify-center rounded-lg bg-[#574CD6] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#574CD6]/90">
+            <Link href="/patients/new" className="inline-flex items-center justify-center rounded-lg bg-white px-6 py-3 text-sm font-semibold text-[#185AAD] transition hover:bg-secondary">
               New Risk Assessment <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
             <Link href="/alerts" className="inline-flex items-center justify-center rounded-lg border border-white/30 bg-white/5 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
@@ -114,7 +114,7 @@ export function DashboardClientView({
       {/* Stats Grid */}
       <motion.div variants={statsContainerVariants} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 lg:gap-6">
         {[
-          { label: "Total Patients", value: totalPatients, icon: Users, color: "text-[#6B63FF]", bg: "bg-[#6B63FF]/10", href: "/patients" },
+          { label: "Total Patients", value: totalPatients, icon: Users, color: "text-[#185AAD]", bg: "bg-[#3385F0]/10", href: "/patients" },
           { label: "Active Doctors", value: totalDoctors, icon: Stethoscope, color: "text-primary", bg: "bg-secondary", href: "/doctors" },
           { label: "AI Predictions", value: totalPredictions, icon: Activity, color: "text-[#1E7A46]", bg: "bg-[#1E7A46]/10", href: "/analytics" },
           { label: "Unread Alerts", value: totalAlerts, icon: Bell, color: "text-[#A85008]", bg: "bg-[#D97706]/10", href: "/alerts" },

@@ -106,7 +106,7 @@ export default function AppointmentsPage() {
             aria-pressed={filter === f}
             onClick={() => setFilter(f)}
             className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition ${
-              filter === f ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-muted"
+              filter === f ? "border-primary bg-primary/10 text-brand-text" : "border-border text-muted-foreground hover:bg-muted"
             }`}
           >
             {f}
@@ -180,7 +180,7 @@ export default function AppointmentsPage() {
                         </>
                       )}
                       {a.status === "Confirmed" && (
-                        <button onClick={() => updateStatus(a.id, "Completed")} title="Mark Completed" aria-label="Mark appointment completed" className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[#574CD6] hover:bg-[#6B63FF]/10">
+                        <button onClick={() => updateStatus(a.id, "Completed")} title="Mark Completed" aria-label="Mark appointment completed" className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[#185AAD] hover:bg-[#3385F0]/10">
                           <CheckCheck className="h-4 w-4" />
                         </button>
                       )}

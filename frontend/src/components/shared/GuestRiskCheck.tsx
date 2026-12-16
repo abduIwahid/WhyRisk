@@ -5,6 +5,8 @@ import Link from "next/link"
 import { ArrowRight, Footprints, Gauge, HeartPulse, Loader2, RotateCcw, ShieldAlert, User, type LucideIcon } from "lucide-react"
 import { brfssAgeBand } from "@/lib/prediction-features"
 import { severityPillClass } from "@/lib/status"
+import { motion, useReducedMotion } from "framer-motion"
+import { TiltCard } from "@/components/motion/TiltCard"
 
 /**
  * The public quick risk check on the landing page.
@@ -126,6 +128,7 @@ function StepHeading({
 }
 
 export function GuestRiskCheck() {
+  const reduceMotion = useReducedMotion()
   const [age, setAge] = useState("")
   const [sex, setSex] = useState<YesNo>(0)
   const [heightCm, setHeightCm] = useState("")
@@ -216,6 +219,7 @@ export function GuestRiskCheck() {
   if (status === "done" && result) {
     const pct = Math.round(result.probability * 100)
     return (
+      <TiltCard max={4}>
       <div className="rounded-none border border-border bg-card p-[22px] shadow-premium" role="status">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-medium text-muted-foreground">
@@ -226,10 +230,15 @@ export function GuestRiskCheck() {
           </span>
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-center gap-3 text-center">
-          <span className="font-display text-[52px] leading-none">
+          <motion.span
+            className="inline-block font-display text-[52px] leading-none"
+            initial={reduceMotion ? false : { scale: 0.92 }}
+            animate={{ scale: 1 }}
+            transition={{ type: "spring", stiffness: 220, damping: 14 }}
+          >
             {result.probability.toFixed(2)}{" "}
             <small className="font-sans text-sm font-semibold text-muted-foreground">/ 1.00 probability ({pct}%)</small>
-          </span>
+          </motion.span>
         </div>
         <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-secondary">
           <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${pct}%` }} />
@@ -254,7 +263,7 @@ export function GuestRiskCheck() {
         <div className="mt-5 flex flex-wrap gap-3">
           <Link
             href="/signup"
-            className="inline-flex items-center rounded-none bg-brand px-5 py-3 text-sm font-bold text-white transition hover:bg-brand/90"
+            className="inline-flex items-center rounded-none bg-primary px-5 py-3 text-sm font-bold text-white transition hover:bg-brand-text"
           >
             Create your account <ArrowRight className="ml-2 h-4 w-4" />
           </Link>
@@ -272,6 +281,7 @@ export function GuestRiskCheck() {
           Your quick-check answers were not saved.
         </p>
       </div>
+      </TiltCard>
     )
   }
 
@@ -378,7 +388,7 @@ export function GuestRiskCheck() {
         <button
           type="submit"
           disabled={status === "sending"}
-          className="inline-flex items-center rounded-none bg-brand px-6 py-3 text-sm font-bold text-white transition hover:bg-brand/90 disabled:opacity-60"
+          className="inline-flex items-center rounded-none bg-primary px-6 py-3 text-sm font-bold text-white transition hover:bg-brand-text disabled:opacity-60"
         >
           {status === "sending" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
           {status === "sending" ? "Scoring…" : "Get my estimate"}

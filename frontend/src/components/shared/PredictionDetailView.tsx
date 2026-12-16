@@ -39,7 +39,7 @@ export function PredictionDetailView({
   // which would read as a confident low-risk result (QA Round 1, item 90).
   const probability = prediction.probability ?? null
   const severity = prediction.severity ?? "Unknown"
-  const gaugeColor = SEVERITY_GAUGE_COLOR[severity] ?? "#3385F0"
+  const gaugeColor = SEVERITY_GAUGE_COLOR[severity] ?? "#00A896"
   const patientName = patient?.demographics?.full_name || patient?.demographics?.name ||
     `${patient?.demographics?.first_name || ""} ${patient?.demographics?.last_name || ""}`.trim() || "Unknown Patient"
 

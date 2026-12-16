@@ -299,8 +299,8 @@ export function MLOpsView({
                 contentStyle={{ background: 'rgb(var(--card))', border: '1px solid rgb(var(--border))', borderRadius: 8 }}
                 labelStyle={{ fontWeight: 600 }}
               />
-              <Area yAxisId="left" type="monotone" dataKey="count" name="Predictions" stroke="#3385F0" fill="#E3EEFA" fillOpacity={0.12} strokeWidth={2} />
-              <Area yAxisId="right" type="monotone" dataKey="avgProb" name="Avg risk score" stroke="#185AAD" fill="#1F6FD6" fillOpacity={0.06} strokeWidth={2} />
+              <Area yAxisId="left" type="monotone" dataKey="count" name="Predictions" stroke="#00A896" fill="#F0F3BD" fillOpacity={0.12} strokeWidth={2} />
+              <Area yAxisId="right" type="monotone" dataKey="avgProb" name="Avg risk score" stroke="#026B78" fill="#05668D" fillOpacity={0.06} strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer>
           </>

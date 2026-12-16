@@ -9,13 +9,13 @@ import { Magnetic } from "@/components/motion/Magnetic"
  * 2026): brand column + `//` link columns over a hairline, the
  * status strip (pulsing dot, loading-bar graphic, [ WHYRISK ]), and
  * the bottom row with the standing disclaimer. The template's dark
- * band becomes WhyRisk's deep blue (#185AAD) — the same surface as
+ * band becomes WhyRisk's deep blue (#026B78) — the same surface as
  * the hero scrims and the login panel.
  */
 
 function ColTitle({ children }: { children: string }) {
   return (
-    <div className="mb-5 flex gap-2 font-mono text-xs tracking-widest text-[#E3EEFA]">
+    <div className="mb-5 flex gap-2 font-mono text-xs tracking-widest text-[#F0F3BD]">
       <span className="opacity-70">{"//"}</span> {children}
     </div>
   )
@@ -36,7 +36,7 @@ function FootLink({ href, children }: { href: string; children: string }) {
 
 export function LandingFooter() {
   return (
-    <footer className="relative mt-6 overflow-hidden bg-[#185AAD] font-mono text-white">
+    <footer className="relative mt-6 overflow-hidden bg-[#026B78] font-mono text-white">
       {/* Crosshairs at the top corners (template detail) */}
       <div aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-8 w-8">
         <div className="absolute left-4 top-0 h-full w-px bg-white/15" />
@@ -61,7 +61,7 @@ export function LandingFooter() {
             <Magnetic strength={0.32} max={8}>
             <Link
               href="/signup"
-              className="inline-flex min-h-11 w-fit items-center justify-center bg-white px-8 py-4 font-mono text-xs font-bold uppercase tracking-widest text-[#185AAD] transition hover:bg-secondary active:scale-[0.96]"
+              className="inline-flex min-h-11 w-fit items-center justify-center bg-white px-8 py-4 font-mono text-xs font-bold uppercase tracking-widest text-[#026B78] transition hover:bg-secondary active:scale-[0.96]"
             >
               Create your account <ArrowUpRight className="ml-2 h-4 w-4" />
             </Link>
@@ -103,17 +103,17 @@ export function LandingFooter() {
             }}
           />
           <div className="relative z-10 flex items-center gap-3">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-[#E3EEFA] shadow-[0_0_8px_rgba(227,238,250,0.7)]" />
-            <span className="font-mono text-xs uppercase tracking-widest text-[#E3EEFA]">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-[#F0F3BD] shadow-[0_0_8px_rgba(227,238,250,0.7)]" />
+            <span className="font-mono text-xs uppercase tracking-widest text-[#F0F3BD]">
               Model live: Diabetes v1
             </span>
           </div>
           <div aria-hidden="true" className="hidden items-center gap-[2px] opacity-80 lg:flex">
             {Array.from({ length: 30 }).map((_, i) => (
-              <div key={i} className={`h-4 w-1.5 ${i < 12 ? "bg-[#E3EEFA]" : "bg-white/15"}`} />
+              <div key={i} className={`h-4 w-1.5 ${i < 12 ? "bg-[#F0F3BD]" : "bg-white/15"}`} />
             ))}
           </div>
-          <div className="relative z-10 font-mono text-xs tracking-widest text-[#E3EEFA]">
+          <div className="relative z-10 font-mono text-xs tracking-widest text-[#F0F3BD]">
             [ WHYRISK ]
           </div>
         </div>
@@ -133,7 +133,7 @@ export function LandingFooter() {
             machine-learning internship at Ezitech Institute, Islamabad.
           </p>
           <div className="flex flex-col items-start gap-3 xl:items-end">
-            <div className="flex items-center gap-2 font-mono text-xs tracking-widest text-[#E3EEFA]">
+            <div className="flex items-center gap-2 font-mono text-xs tracking-widest text-[#F0F3BD]">
               <span className="opacity-70">{"//"}</span> CONNECT
             </div>
             <div className="flex items-center gap-3">

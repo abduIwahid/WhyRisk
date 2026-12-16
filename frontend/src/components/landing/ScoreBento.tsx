@@ -53,7 +53,7 @@ function Cell({
 const DEMO_FACTORS = [
   { label: "BMI 29.4", width: "62%", color: SEVERITY_HEX.Moderate, value: "+0.14" },
   { label: "High blood pressure", width: "48%", color: SEVERITY_HEX.Moderate, value: "+0.10" },
-  { label: "High cholesterol", width: "38%", color: "#3385F0", value: "+0.08" },
+  { label: "High cholesterol", width: "38%", color: "#00A896", value: "+0.08" },
   { label: "Physically active", width: "30%", color: SEVERITY_HEX.Low, value: "−0.06" },
 ]
 
@@ -108,10 +108,10 @@ export function ScoreBento() {
 
         <Cell tag="Risk meter">
           <svg width="200" height="120" viewBox="0 0 200 120" role="img" aria-label="Risk meter showing 0.31 of 1.00">
-            <path d="M20 105 A 85 85 0 0 1 180 105" fill="none" stroke="rgba(51,133,240,0.18)" strokeWidth="12" />
-            <path d="M20 105 A 85 85 0 0 1 52.2 34.7" fill="none" stroke="#3385F0" strokeWidth="12" />
-            <line x1="100" y1="105" x2="64.6" y2="52.9" stroke="#1B2124" strokeWidth="3" />
-            <circle cx="100" cy="105" r="6" fill="#1B2124" />
+            <path d="M20 105 A 85 85 0 0 1 180 105" fill="none" stroke="rgba(0,168,150,0.18)" strokeWidth="12" />
+            <path d="M20 105 A 85 85 0 0 1 52.2 34.7" fill="none" stroke="#00A896" strokeWidth="12" />
+            <line x1="100" y1="105" x2="64.6" y2="52.9" stroke="#03394F" strokeWidth="3" />
+            <circle cx="100" cy="105" r="6" fill="#03394F" />
           </svg>
           <div className="mt-2 font-sans text-[44px] font-bold leading-none text-foreground">0.31</div>
           <div className="mt-2 font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
@@ -172,7 +172,7 @@ export function ScoreBento() {
               aria-hidden="true"
               className="absolute inset-0 opacity-60 transition-opacity duration-500 group-hover:opacity-90"
               style={{
-                backgroundImage: "radial-gradient(circle, rgba(51,133,240,0.16) 1px, transparent 1px)",
+                backgroundImage: "radial-gradient(circle, rgba(0,168,150,0.16) 1px, transparent 1px)",
                 backgroundSize: "12px 12px",
               }}
             />

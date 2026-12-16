@@ -13,7 +13,7 @@ import PublicFooterLinks from "@/components/shared/PublicFooterLinks"
  * Mobile rule: below `sm` the header keeps logo + Sign in + Create
  * account only; "The model" stays reachable from the footer links.
  * Every target is at least 44px tall, square edges, primary CTA
- * (white on #1F6FD6 is 4.88:1; the accent #3385F0 is graphics-only).
+ * (white on #05668D is 4.88:1; the accent #00A896 is graphics-only).
  */
 export function PublicHeader() {
   return (
@@ -53,7 +53,7 @@ export function PublicHeader() {
 
 export function PublicFooter() {
   return (
-    <footer className="relative bg-foreground py-8 text-[#E3EEFA]">
+    <footer className="relative bg-foreground py-8 text-[#F0F3BD]">
       <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3.5 px-5">
         <span className="flex items-center gap-2.5">
           <BrandMark className="h-9 w-9 shrink-0" />
@@ -61,7 +61,7 @@ export function PublicFooter() {
         </span>
         <PublicFooterLinks
           className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm font-medium"
-          linkClassName="flex min-h-11 items-center text-white underline decoration-[#3385F0] decoration-2 underline-offset-4 hover:opacity-80"
+          linkClassName="flex min-h-11 items-center text-white underline decoration-[#00A896] decoration-2 underline-offset-4 hover:opacity-80"
         />
         <p className="max-w-[640px] text-xs leading-relaxed opacity-75">
           WhyRisk is an experimental clinical decision-support and research tool. It is not a certified medical

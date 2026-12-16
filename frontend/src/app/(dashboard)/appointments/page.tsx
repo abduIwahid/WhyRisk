@@ -180,7 +180,7 @@ export default function AppointmentsPage() {
                         </>
                       )}
                       {a.status === "Confirmed" && (
-                        <button onClick={() => updateStatus(a.id, "Completed")} title="Mark Completed" aria-label="Mark appointment completed" className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[#185AAD] hover:bg-[#3385F0]/10">
+                        <button onClick={() => updateStatus(a.id, "Completed")} title="Mark Completed" aria-label="Mark appointment completed" className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[#026B78] hover:bg-[#00A896]/10">
                           <CheckCheck className="h-4 w-4" />
                         </button>
                       )}

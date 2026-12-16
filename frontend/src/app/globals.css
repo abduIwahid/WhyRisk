@@ -10,55 +10,55 @@
 
 @layer base {
   :root {
-    /* Aurora Clinical Blue (Wadi final, 16 Dec 2026) replaces Palette A
-       violet site-wide for readability. Paper #F4F8FC, ink #1B2124,
-       primary button #1F6FD6 (white label 4.88:1), accent #3385F0
-       (large display / ECG / graphics only, 3.42:1 on paper), soft
-       #E3EEFA. Flat surfaces, 1px borders, layered soft shadows.
+    /* Turquoise Harmony (Wadi final, 16 Dec 2026) (Coolors, Wadi final over Ocean
+       Breeze + Medical) replaces Aurora blue site-wide. Paper #F8FAEB, ink #03394F,
+       primary button #05668D (white label 6.38:1), accent #00A896
+       (large display / ECG / graphics only, 2.82:1 on paper), soft
+       #F0F3BD. Flat surfaces, 1px borders, layered soft shadows.
        Tokens stay RGB triplets so Tailwind alpha utilities compile
        (rgb(var(--x) / <alpha-value>) in tailwind.config.ts). */
-    --background: 244 248 252;
-    --foreground: 27 33 36;
+    --background: 248 250 235;
+    --foreground: 3 57 79;
     --card: 255 255 255;
-    --card-foreground: 27 33 36;
+    --card-foreground: 3 57 79;
     --popover: 255 255 255;
-    --popover-foreground: 27 33 36;
+    --popover-foreground: 3 57 79;
 
-    /* Button primary: white label measures 4.88:1. */
-    --primary: 31 111 214;
+    /* Button primary: white label measures 6.38:1. */
+    --primary: 5 102 141;
     --primary-foreground: 255 255 255;
 
-    /* Accent: ECG traces, bars, large display only (3.42:1 on paper,
+    /* Accent: ECG traces, bars, large display only (2.82:1 on paper,
        below the small-text floor by design). */
-    --brand: 51 133 240;
-    /* Text-safe deepening of the primary for small text and large blue
-       surfaces: #1F6FD6 measures 4.15:1 on soft #E3EEFA, below the
-       4.5:1 floor; #185AAD passes on paper (6.34:1), white (6.76:1)
-       and soft (5.76:1), and white/80 text passes on it (4.96:1). */
-    --brand-text: 24 90 173;
+    --brand: 0 168 150;
+    /* Secondary #028090 darkened to #026B78 for small text (the raw
+       secondary measures 4.42:1 on paper, below the 4.5:1 floor);
+       #026B78 passes on paper, white and soft, and white text
+       passes on it as a large surface colour. */
+    --brand-text: 2 107 120;
     --brand-foreground: 255 255 255;
 
-    --secondary: 227 238 250;
-    --secondary-foreground: 24 90 173;
-    --muted: 234 242 250;
-    /* #44586B: 6.90:1 on paper, 7.36:1 on card, 6.26:1 on soft. */
-    --muted-foreground: 68 88 107;
-    --accent: 227 238 250;
-    --accent-foreground: 24 90 173;
+    --secondary: 240 243 189;
+    --secondary-foreground: 5 102 141;
+    --muted: 239 243 216;
+    /* #3D5A66: 6.96:1 on paper, 6.40:1 on soft. */
+    --muted-foreground: 61 90 102;
+    --accent: 240 243 189;
+    --accent-foreground: 5 102 141;
     --destructive: 192 57 43;
     --destructive-foreground: 255 255 255;
     /* Text on destructive TINTS (bg-destructive/10) uses this deeper
        red (QA Round 3, accessibility A4): the fill red measures
        3.99-4.34:1 on its own tints, below the 4.5:1 small-text floor. */
     --destructive-text: 169 50 38;
-    --border: 213 226 238;
+    --border: 216 223 192;
     /* Control borders are a SEPARATE token from decorative dividers
        (QA Round 3, accessibility A2): --border stays light for
-       hairlines, while --input (#6E87A0, 3.49:1 on paper, 3.73:1 on
+       hairlines, while --input (#5F7D6B, 4.29:1 on paper, on
        card) carries the >=3:1 contrast WCAG 1.4.11 requires for the
        boundary of an interactive control. */
-    --input: 110 135 160;
-    --ring: 31 111 214;
+    --input: 95 125 107;
+    --ring: 5 102 141;
     /* No --radius token: radii are set per component (rounded-xl
        cards, rounded-lg controls) - the old token was consumed by
        nothing (QA Round 3, visual V16). */
@@ -338,7 +338,7 @@
    background-position drift, transform/opacity-class cost only.
    Static under prefers-reduced-motion. */
 .dot-drift {
-  background-image: radial-gradient(circle, rgba(31, 111, 214, 0.10) 1px, transparent 1px);
+  background-image: radial-gradient(circle, rgba(5, 102, 141, 0.10) 1px, transparent 1px);
   background-size: 24px 24px;
   animation: dot-drift 28s linear infinite;
 }

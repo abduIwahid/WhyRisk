@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 
 /**
  * Shared chrome for the template-style landing sections (Watermelon
- * layout system, Aurora Clinical Blue skin — Wadi, 22 Nov 2026):
+ * layout system, Turquoise Harmony skin — Wadi, 22 Nov 2026):
  * technical side rails, crosshairs at rail intersections, the mono
  * `// LABEL` eyebrow and the centred section head. Motion is applied
  * by the sections themselves (framer-motion variants, template
@@ -82,7 +82,7 @@ export function SectionHead({
         ? "items-end text-right"
         : "items-start text-left"
   return (
-    <div className={`mb-14 flex flex-col gap-0 md:mb-16 ${alignCls}`}>
+    <div className={`mb-10 flex flex-col gap-0 md:mb-12 ${alignCls}`}>
       <div className="mb-7">
         <Eyebrow align={align === "right" ? "right" : align === "center" ? "center" : "left"}>
           {eyebrow}
@@ -113,7 +113,7 @@ export function Section({
   className?: string
 }) {
   return (
-    <section id={id} className={`relative overflow-hidden py-24 md:py-28 ${className}`}>
+    <section id={id} className={`relative overflow-hidden py-16 md:py-20 ${className}`}>
       {dots ? (
         <div aria-hidden="true" className="dot-drift absolute inset-0" />
       ) : null}

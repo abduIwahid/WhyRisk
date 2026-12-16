@@ -1,48 +1,30 @@
 "use client"
-
-import { motion } from "framer-motion"
-import type { ReactNode } from "react"
-
-/**
- * Scroll-triggered reveal used across the landing page and the
- * signed-in dashboards. Two directions share one easing family:
- *  - "left" (default): slides in from the left (x: -76 → 0) with a
- *    fade — the landing-page language, unchanged.
- *  - "up": rises from below (y: 36 → 0) with a fade — used for card
- *    grids and stat blocks inside the app so reveals are not all
- *    travelling the same way.
- *
- * Both fire the first time the block enters the viewport. Transform
- * animations are disabled for users who prefer reduced motion by the
- * app-wide MotionConfig (reducedMotion="user" in MotionProvider);
- * the opacity fade remains, matching the CSS .reveal fallback in
- * globals.css.
- */
-export function SlideIn({
-  children,
-  delay = 0,
-  className,
-  direction = "left",
-}: {
-  children: ReactNode
-  delay?: number
-  className?: string
-  direction?: "left" | "up"
+import { useEffect, useRef, type ReactNode } from "react"
+import { animate, onScroll } from "animejs"
+/** Scroll reveal via anime.js onScroll (16 Dec 2026). Caller delay =
+ * stagger. Visible-first: offset applied in JS only, only below fold;
+ * SSR/no-JS/reduced-motion get the finished state. */
+export function SlideIn({ children, delay = 0, className, direction = "left" }: {
+  children: ReactNode; delay?: number; className?: string; direction?: "left" | "up"
 }) {
-  const fromLeft = direction === "left"
-  return (
-    <motion.div
-      className={className}
-      initial={fromLeft ? { opacity: 1, x: -24 } : { opacity: 1, y: 14 }}
-      whileInView={fromLeft ? { opacity: 1, x: 0 } : { opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-40px" }}
-      transition={{
-        duration: fromLeft ? 0.8 : 0.7,
-        delay,
-        ease: [0.22, 0.8, 0.3, 1],
-      }}
-    >
-      {children}
-    </motion.div>
-  )
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (el.getBoundingClientRect().top < window.innerHeight * 0.92) return
+    const fromLeft = direction === "left"
+    el.style.transform = fromLeft ? "translateX(-24px)" : "translateY(14px)"
+    let played = false
+    const observer = onScroll({
+      target: el, enter: "bottom-=40 top", repeat: false,
+      onEnter: () => {
+        if (played) return
+        played = true
+        animate(el, { x: 0, y: 0, duration: fromLeft ? 800 : 700, delay: delay * 1000, ease: "outExpo",
+          onComplete: () => { el.style.transform = "" } })
+      },
+    })
+    return () => { observer.revert(); el.style.transform = "" }
+  }, [delay, direction])
+  return <div ref={ref} className={className}>{children}</div>
 }

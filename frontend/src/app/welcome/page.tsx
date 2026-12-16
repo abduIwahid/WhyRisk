@@ -62,7 +62,7 @@ const jsonLd = {
 /*  (Wadi, 22 Nov 2026): navbar, centred hero with rotating word and   */
 /*  screenshot collage, counting stats, feature bento, score bento,    */
 /*  components bento, live-pages browser frame, facts marquee, and     */
-/*  the template footer — all skinned in the Aurora Clinical Blue        */
+/*  the template footer — all skinned in the Turquoise Harmony        */
 /*  palette he selected, never the template's lime/dark.               */
 /*                                                                     */
 /*  Every number on this page is a verified project fact (see the      */
@@ -113,7 +113,7 @@ export default function WelcomePage() {
         <EcgScrollDraw />
 
         {/* Honest facts — counting stats band (template Stats section) */}
-        <Section id="model" className="scroll-mt-24 py-0 pb-24 md:pb-28 md:pt-4">
+        <Section id="model" className="scroll-mt-24 py-0 pb-16 md:pb-20 md:pt-2">
           <SectionHead
             eyebrow="Model facts"
             title={

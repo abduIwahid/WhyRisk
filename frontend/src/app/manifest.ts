@@ -11,8 +11,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Diabetes risk prediction with explainable machine learning, every score shows its reasons.",
     start_url: "/welcome",
     display: "standalone",
-    background_color: "#F4F8FC",
-    theme_color: "#1F6FD6",
+    background_color: "#F8FAEB",
+    theme_color: "#05668D",
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
     ],

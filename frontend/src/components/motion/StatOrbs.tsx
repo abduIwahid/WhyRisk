@@ -35,9 +35,9 @@ const ORBS: Orb[] = [
   {
     value: "0.8222",
     label: "AUC-ROC",
-    // Primary surface, white label (4.88:1). Layered shadow for depth.
+    // Primary teal surface, white label (6.38:1). Layered shadow for depth.
     className:
-      "left-[2%] top-[2%] z-10 h-[clamp(118px,26vw,168px)] w-[clamp(118px,26vw,168px)] bg-primary text-white shadow-[0_24px_50px_-18px_rgba(24,90,173,0.55),0_4px_14px_rgba(24,90,173,0.25)]",
+      "left-[2%] top-[2%] z-10 h-[clamp(118px,26vw,168px)] w-[clamp(118px,26vw,168px)] bg-primary text-white shadow-[0_24px_50px_-18px_rgba(2,107,120,0.55),0_4px_14px_rgba(2,107,120,0.25)]",
     valueClassName: "text-[clamp(26px,5vw,38px)]",
     labelClassName: "text-white",
     stiffness: 0.045,
@@ -48,9 +48,9 @@ const ORBS: Orb[] = [
   {
     value: "70,692",
     label: "Records",
-    // Soft surface, deep-blue text (5.76:1 on #E3EEFA).
+    // Soft cream surface, brand-text (5.41:1 on #F0F3BD).
     className:
-      "right-[3%] top-[30%] h-[clamp(98px,21vw,134px)] w-[clamp(98px,21vw,134px)] border border-primary/30 bg-secondary text-brand-text shadow-[0_18px_40px_-16px_rgba(24,90,173,0.4)]",
+      "right-[3%] top-[30%] h-[clamp(98px,21vw,134px)] w-[clamp(98px,21vw,134px)] border border-primary/30 bg-secondary text-brand-text shadow-[0_18px_40px_-16px_rgba(2,107,120,0.4)]",
     valueClassName: "text-[clamp(21px,4vw,30px)]",
     labelClassName: "text-brand-text",
     stiffness: 0.06,
@@ -61,11 +61,11 @@ const ORBS: Orb[] = [
   {
     value: "SHAP",
     label: "Explained",
-    // White surface, deep-blue text (6.76:1), accent ring.
+    // Orb turquoise #02C39A, ink text (5.45:1).
     className:
-      "bottom-0 left-[37%] z-20 h-[clamp(86px,18vw,114px)] w-[clamp(86px,18vw,114px)] border-2 border-brand bg-white text-brand-text shadow-[0_16px_36px_-14px_rgba(24,90,173,0.45)]",
+      "bottom-0 left-[37%] z-20 h-[clamp(86px,18vw,114px)] w-[clamp(86px,18vw,114px)] bg-[#02C39A] text-[#03394F] shadow-[0_16px_36px_-14px_rgba(2,107,120,0.45)]",
     valueClassName: "text-[clamp(19px,3.4vw,26px)]",
-    labelClassName: "text-brand-text",
+    labelClassName: "text-[#03394F]",
     stiffness: 0.075,
     damping: 0.74,
     depth: 30,

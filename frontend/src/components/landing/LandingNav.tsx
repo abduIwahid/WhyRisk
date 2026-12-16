@@ -12,7 +12,7 @@ import { Magnetic } from "@/components/motion/Magnetic"
  * fixed, transparent over the hero, frosted surface after 20px of
  * scroll; logo left, mono section links centre (lg+), icon boxes and
  * a solid GET STARTED right; hamburger panel on mobile. Skinned to
- * the Aurora Clinical Blue tokens.
+ * the Turquoise Harmony tokens.
  */
 const LINKS = [
   { label: "Risk check", href: "#check" },

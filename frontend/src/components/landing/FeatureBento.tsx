@@ -59,7 +59,7 @@ function FeatureRow({
 
 const MINI_FACTORS = [
   { label: "BMI 29.4", width: "62%", color: SEVERITY_HEX.Moderate, value: "+0.14" },
-  { label: "High cholesterol", width: "38%", color: "#3385F0", value: "+0.08" },
+  { label: "High cholesterol", width: "38%", color: "#00A896", value: "+0.08" },
   { label: "Physically active", width: "30%", color: SEVERITY_HEX.Low, value: "−0.06" },
 ]
 

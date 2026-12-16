@@ -39,7 +39,7 @@ function FactCard({ k, v }: { k: string; v: string }) {
 export function FactsMarquee() {
   const items = [...FACTS, ...FACTS]
   return (
-    <section className="relative overflow-hidden py-24 font-mono md:py-28" aria-label="Model card facts">
+    <section className="relative overflow-hidden py-16 font-mono md:py-20" aria-label="Model card facts">
       <div aria-hidden="true" className="absolute inset-x-0 top-0 hidden h-px bg-foreground/[0.06] lg:block" />
       <Rails />
       <div className="relative z-10 mx-auto w-full max-w-[1400px] px-4 sm:px-5 lg:px-16">

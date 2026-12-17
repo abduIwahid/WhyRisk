@@ -22,6 +22,9 @@ interface Alert {
   status: string
   created_at: string
   updated_at?: string
+  resolved_at?: string | null
+  acknowledged_by?: string | null
+  resolver_name?: string | null
   patients?: {
     mrn: string
     demographics: PatientDemographics
@@ -53,6 +56,8 @@ function timeAgo(iso: string): string {
 export default function AlertsPage() {
   const [alerts, setAlerts] = useState<Alert[]>([])
   const [acknowledged, setAcknowledged] = useState<Alert[]>([])
+  const [resolved, setResolved] = useState<Alert[]>([])
+  const [resolvedLoadError, setResolvedLoadError] = useState(false)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [ackError, setAckError] = useState<string | null>(null)
@@ -69,11 +74,12 @@ export default function AlertsPage() {
     setLoading(true)
     setLoadError(false)
     setAckLoadError(false)
+    setResolvedLoadError(false)
     // All four reads in parallel, column-scoped, and the New list
     // capped (QA Round 3, perf P-2 / dashboard H4): it used to fetch
     // every New alert with select('*'), sequentially, however many
     // had accumulated.
-    const [newRes, ackRes, countRes, criticalRes, highRes] = await Promise.all([
+    const [newRes, ackRes, resolvedRes, countRes, criticalRes, highRes] = await Promise.all([
       supabase
         .from('alerts')
         .select('id, patient_id, type, severity, status, created_at, updated_at, patients(mrn, demographics)')
@@ -86,6 +92,12 @@ export default function AlertsPage() {
         .eq('status', 'Acknowledged')
         .order('updated_at', { ascending: false })
         .limit(5),
+      supabase
+        .from('alerts')
+        .select('id, patient_id, type, severity, status, created_at, updated_at, resolved_at, acknowledged_by, patients(mrn, demographics)')
+        .eq('status', 'Resolved')
+        .order('resolved_at', { ascending: false })
+        .limit(20),
       supabase.from('alerts').select('id', { count: 'exact', head: true }).eq('status', 'New'),
       supabase.from('alerts').select('id', { count: 'exact', head: true }).eq('status', 'New').eq('severity', 'Critical'),
       supabase.from('alerts').select('id', { count: 'exact', head: true }).eq('status', 'New').eq('severity', 'High'),
@@ -100,6 +112,20 @@ export default function AlertsPage() {
       setAckLoadError(true)
     } else if (ackRes.data) {
       setAcknowledged(ackRes.data as unknown as Alert[])
+    }
+    if (resolvedRes.error) {
+      setResolvedLoadError(true)
+    } else if (resolvedRes.data) {
+      const rows = resolvedRes.data as unknown as Alert[]
+      // No resolved_by column: acknowledged_by holds the clinician who
+      // closed it. Resolve names in one scoped profiles read.
+      const ids = [...new Set(rows.map((r) => r.acknowledged_by).filter(Boolean))] as string[]
+      if (ids.length > 0) {
+        const { data: profs } = await supabase.from('profiles').select('id, full_name').in('id', ids)
+        const names = new Map((profs || []).map((pr: { id: string; full_name: string }) => [pr.id, pr.full_name]))
+        rows.forEach((r) => { r.resolver_name = r.acknowledged_by ? names.get(r.acknowledged_by) || null : null })
+      }
+      setResolved(rows)
     }
     if (countRes.count != null) setTotalNew(countRes.count)
     if (criticalRes.count != null) setTotalCritical(criticalRes.count)
@@ -319,6 +345,51 @@ export default function AlertsPage() {
                   </div>
                   <span className="text-xs text-muted-foreground">
                     acknowledged {timeAgo(alert.updated_at || alert.created_at)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+        </SlideIn>
+      )}
+
+      {resolvedLoadError && (
+        <p role="note" className="text-xs text-muted-foreground">
+          The resolved alerts list could not be loaded, active alerts are unaffected.
+        </p>
+      )}
+
+      {/* Resolved */}
+      {resolved.length > 0 && (
+        <SlideIn direction="up" delay={0.12}>
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-5 w-5 text-primary" />
+              <CardTitle className="text-base">Resolved Alerts</CardTitle>
+            </div>
+            <CardDescription>{resolved.length} resolved alert{resolved.length !== 1 ? "s" : ""}, most recent first</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="divide-y divide-border/60">
+              {resolved.map((alert) => (
+                <div key={alert.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <RiskBadge severity={alert.severity} />
+                      <span className="text-sm font-medium">{alert.type}</span>
+                    </div>
+                    <div className="flex items-center gap-3 text-sm">
+                      <Link href={`/patients/${alert.patient_id}`} className="font-medium text-primary hover:underline">
+                        {getPatientName(alert)}
+                      </Link>
+                      {alert.patients?.mrn && <span className="font-mono text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded">{alert.patients.mrn}</span>}
+                    </div>
+                  </div>
+                  <span className="text-xs text-muted-foreground shrink-0">
+                    resolved {alert.resolved_at ? fmtDateTime(alert.resolved_at) : timeAgo(alert.updated_at || alert.created_at)}
+                    {alert.resolver_name ? ` by ${alert.resolver_name}` : ""}
                   </span>
                 </div>
               ))}

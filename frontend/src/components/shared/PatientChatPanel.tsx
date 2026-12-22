@@ -9,7 +9,8 @@ import { Bot, Send, User, CalendarPlus, Check, X } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { doctorDisplayName } from "@/lib/doctor-name"
 import {
-  detectBookingIntent, detectCancelIntent, isRomanUrdu, isYes, isNo,
+  detectBookingIntent, detectCancelIntent, isRomanUrdu, isYes, isNo, isStop,
+  looksBookingRelated, extractPatientName,
   matchDoctors, parseBookingDateTime, parseChoice, parseTimeOnly,
   type BookableDoctor,
 } from "@/lib/booking-flow"
@@ -101,17 +102,41 @@ function generateLocalFallback(message: string): string {
   return "I'm the WhyRisk AI Assistant. Tell me a bit about your symptoms, how long you've had them and how they feel, and I'll suggest which specialist to book with.\n\nI can't diagnose you or run clinical predictions; a doctor handles that once you're booked in.\n\n(Note: the AI service isn't reachable right now, so this is a general fallback response.)"
 }
 
-// In-agent booking (Wadi, 2026-12-22): patient bole appointment book
-// karo to agent details mang kar, summary confirm karwa kar, direct
-// booking kar deta hai. Deterministic flow, model par depend nahi —
-// doctor hamesha approved+available directory se, time patient ka
-// diya hua, confirmation ke baghair booking kabhi nahi banti.
-type BookingFlow =
-  | { step: "problem"; roman: boolean }
-  | { step: "doctor"; roman: boolean; doctors: BookableDoctor[]; reason: string }
-  | { step: "name"; roman: boolean; doctor: BookableDoctor; reason: string; pendingWhen?: Date }
-  | { step: "datetime"; roman: boolean; doctor: BookableDoctor; reason: string; patientName?: string; pendingDay?: Date }
-  | { step: "confirm"; roman: boolean; doctor: BookableDoctor; reason: string; when: Date; patientName?: string }
+// In-agent booking, free-form (Wadi, 2026-12-22): patient fixed
+// pattern par nahi chalta. Details kisi bhi order mein, aik message
+// mein ya kai mein, Roman Urdu / English mix mein aa sakti hain;
+// beech mein sawal aur mind-change bhi chalta hai. Har message se
+// deterministic parser + LLM extraction (/api/chat/booking-extract)
+// entities nikal kar draft mein merge karte hain; agent sirf wohi
+// poochta hai jo reh gaya ho, aur booking summary confirm hone ke
+// baad hi banti hai. Doctor hamesha approved+available directory se.
+interface BookingDraft {
+  roman: boolean
+  problem?: string
+  doctor?: BookableDoctor
+  offered?: BookableDoctor[]
+  offeredLabel?: string | null
+  patientName?: string
+  profileName?: string
+  day?: Date
+  time?: { h: number; m: number }
+  awaitingConfirm?: boolean
+}
+
+interface Extracted {
+  intent: "book" | "cancel" | "question" | "other"
+  problem: string | null
+  doctorId: string | null
+  doctorChoice: number | null
+  patientName: string | null
+  date: string | null
+  time: string | null
+  confirm: boolean
+  deny: boolean
+  stop: boolean
+}
+
+type CancelFlow =
   | { step: "cancel-choice"; roman: boolean; appointments: OwnAppointment[] }
   | { step: "cancel-confirm"; roman: boolean; appointment: OwnAppointment }
 
@@ -137,7 +162,8 @@ export function PatientChatPanel({ compact }: { compact?: boolean } = {}) {
   const [input, setInput] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [streamingId, setStreamingId] = useState<string | null>(null)
-  const [flow, setFlow] = useState<BookingFlow | null>(null)
+  const [draft, setDraft] = useState<BookingDraft | null>(null)
+  const [cancelFlow, setCancelFlow] = useState<CancelFlow | null>(null)
   const [booked, setBooked] = useState<{ doctorName: string; specialty: string | null; when: Date; emailState: "sending" | "sent" | "not-sent" } | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
@@ -162,81 +188,119 @@ export function PatientChatPanel({ compact }: { compact?: boolean } = {}) {
     return (data || []) as BookableDoctor[]
   }
 
-  const askDoctorChoice = (doctors: BookableDoctor[], reason: string, roman: boolean, label: string | null) => {
-    const list = doctors.map((d, i) => `${i + 1}. **${doctorDisplayName(d.full_name)}**${d.specialty ? ` — ${d.specialty}` : ""}`).join("\n")
-    say(roman
-      ? `${label ? `Aap ki problem ke liye **${label}** ka doctor munasib rahega. ` : ""}Ye doctors available hain:\n${list}\n\nKis doctor se appointment book karun? Number ya naam likh dein.`
-      : `${label ? `For your problem, a **${label}** doctor fits best. ` : ""}These doctors are available:\n${list}\n\nWhich doctor should I book? Reply with the number or name.`)
-    setFlow({ step: "doctor", roman, doctors, reason })
+  const draftSummary = (d: BookingDraft): string => {
+    const lines: string[] = []
+    if (d.problem) lines.push(d.roman ? `- Problem: **${d.problem}**` : `- Problem: **${d.problem}**`)
+    if (d.doctor) lines.push(`- Doctor: **${doctorDisplayName(d.doctor.full_name)}**${d.doctor.specialty ? ` — ${d.doctor.specialty}` : ""}`)
+    if (d.patientName) lines.push(d.roman ? `- Naam: **${d.patientName}**` : `- Name: **${d.patientName}**`)
+    if (d.day && d.time) {
+      const when = new Date(d.day); when.setHours(d.time.h, d.time.m, 0, 0)
+      lines.push(d.roman ? `- Din aur waqt: **${fmtWhen(when)}**` : `- Date and time: **${fmtWhen(when)}**`)
+    } else if (d.day) {
+      lines.push(d.roman ? `- Din: **${fmtWhen(d.day).split(",").slice(0, 2).join(",")}**` : `- Day: **${fmtWhen(d.day).split(",").slice(0, 2).join(",")}**`)
+    } else if (d.time) {
+      const t = new Date(); t.setHours(d.time.h, d.time.m, 0, 0)
+      lines.push(d.roman ? `- Waqt: **${t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}**` : `- Time: **${t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}**`)
+    }
+    return lines.join("\n")
   }
 
-  const askName = async (doctor: BookableDoctor, reason: string, roman: boolean, pendingWhen?: Date) => {
+  const profileNameOf = async (): Promise<string> => {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
-    let profileName = ""
-    if (user) {
-      const { data } = await supabase.from("profiles").select("full_name").eq("id", user.id).single()
-      profileName = data?.full_name || ""
-    }
-    say(roman
-      ? `**${doctorDisplayName(doctor.full_name)}**${doctor.specialty ? ` (${doctor.specialty})` : ""} select ho gaye. Ab patient ka naam bata dein${profileName ? ` — profile par **${profileName}** hai, yehi hai to **han** likh dein, warna sahi naam likh dein` : ""}.`
-      : `**${doctorDisplayName(doctor.full_name)}**${doctor.specialty ? ` (${doctor.specialty})` : ""} selected. Now the patient name${profileName ? ` — your profile says **${profileName}**, reply **yes** if that is correct, or write the right name` : ""}.`)
-    setFlow({ step: "name", roman, doctor, reason, pendingWhen })
-    ;(askName as unknown as { profileName?: string }).profileName = profileName
+    if (!user) return ""
+    const { data } = await supabase.from("profiles").select("full_name").eq("id", user.id).single()
+    return data?.full_name || ""
   }
 
-  const startBooking = async (text: string, roman: boolean) => {
-    const doctors = await loadDoctors()
-    if (!doctors) {
-      say(roman ? "Doctor list load nahi ho saki, thodi dair baad phir try karein." : "I could not load the doctor list just now, please try again in a moment.")
-      return
-    }
-    if (doctors.length === 0) {
-      say(roman ? "Filhal yahan koi doctor available nahi hai jis se appointment book ho sake. Thodi dair baad phir check karein." : "No doctor is currently available for booking here. Please check back later.")
-      return
-    }
-    const { doctors: matched, label } = matchDoctors(doctors, text)
-    if (matched.length === 1) {
-      const when = parseBookingDateTime(text)
-      await askName(matched[0], text, roman, when && !when.needsTime ? when.when : undefined)
-      return
-    }
-    if (matched.length > 1) return askDoctorChoice(matched, text, roman, label)
-    if (label) {
+  /** Draft dekh kar sirf reh gayi cheez poochta hai, organized andaaz mein. */
+  const nextStep = async (d: BookingDraft) => {
+    const roman = d.roman
+    if (!d.doctor) {
+      const doctors = await loadDoctors()
+      if (!doctors) { say(roman ? "Doctor list load nahi ho saki, thodi dair baad phir try karein." : "I could not load the doctor list just now, please try again in a moment."); setDraft(d); return }
+      if (doctors.length === 0) {
+        say(roman ? "Filhal yahan koi doctor available nahi hai jis se appointment book ho sake. Thodi dair baad phir check karein." : "No doctor is currently available for booking here. Please check back later.")
+        setDraft(null); return
+      }
+      if (d.problem) {
+        const { doctors: matched, label } = matchDoctors(doctors, d.problem)
+        if (matched.length === 1) { d = { ...d, doctor: matched[0], offered: undefined }; return nextStep(d) }
+        const offered = matched.length > 1 ? matched : doctors
+        const list = offered.map((doc, i) => `${i + 1}. **${doctorDisplayName(doc.full_name)}**${doc.specialty ? ` — ${doc.specialty}` : ""}`).join("\n")
+        const known = draftSummary(d)
+        say(roman
+          ? `${known ? `Note kar liya:\n${known}\n\n` : ""}${matched.length > 1 && label ? `Aap ki problem ke liye **${label}** ka doctor munasib rahega. ` : label && matched.length === 0 ? `Filhal yahan koi aisa doctor available nahi jo aap ki problem solve kar sake (${label}). Available doctors ye hain:\n` : "Available doctors ye hain:\n"}${list}\n\nKis doctor se appointment book karun? Number ya naam likh dein.`
+          : `${known ? `Noted:\n${known}\n\n` : ""}${matched.length > 1 && label ? `For your problem, a **${label}** doctor fits best. ` : label && matched.length === 0 ? `Right now there is no available doctor here for this problem (${label}). These doctors are available:\n` : "These doctors are available:\n"}${list}\n\nWhich doctor should I book? Reply with the number or name.`)
+        setDraft({ ...d, offered, offeredLabel: label }); return
+      }
+      const known = draftSummary(d)
       say(roman
-        ? `Filhal yahan koi aisa doctor available nahi jo aap ki problem solve kar sake (${label}). Aap chahein to available doctors ki list dikha dun, ya thodi dair baad phir check karein.`
-        : `Right now there is no available doctor here who can treat this problem (${label}). I can show the available doctors instead, or please check back later.`)
-      setFlow({ step: "problem", roman })
-      return
+        ? `${known ? `Note kar liya:\n${known}\n\n` : "Zaroor, main appointment book kar deta hun.\n\n"}Bas ye bata dein: problem kya hai, ya kis doctor se milna hai?`
+        : `${known ? `Noted:\n${known}\n\n` : "Sure, I can book that for you.\n\n"}Just tell me: what is the problem, or which doctor would you like to see?`)
+      setDraft(d); return
+    }
+    if (!d.patientName) {
+      const profileName = d.profileName ?? (await profileNameOf())
+      const known = draftSummary(d)
+      say(roman
+        ? `${known ? `Note kar liya:\n${known}\n\n` : ""}Patient ka naam bata dein${profileName ? ` — profile par **${profileName}** hai, yehi hai to **han** likh dein, warna sahi naam likh dein` : ""}.`
+        : `${known ? `Noted:\n${known}\n\n` : ""}Now the patient name${profileName ? ` — your profile says **${profileName}**, reply **yes** if that is correct, or write the right name` : ""}.`)
+      setDraft({ ...d, profileName }); return
+    }
+    if (!d.day || !d.time) {
+      const known = draftSummary(d)
+      say(roman
+        ? `${known ? `Note kar liya:\n${known}\n\n` : ""}${!d.day && !d.time ? "Ab din aur waqt bata dein, jese: **kal 4 baje**, **parso subah 10**, ya **26 Dec shaam 5 baje**." : !d.day ? "Kis din? Jese: **kal**, **parso**, **jumma**, ya **26 tareekh**." : "Kis waqt? Jese: **4 baje**, **subah 10**, ya **shaam 5 baje**."}`
+        : `${known ? `Noted:\n${known}\n\n` : ""}${!d.day && !d.time ? "Now the day and time, for example: **tomorrow 4pm**, **Friday morning 10**, or **26 Dec 5pm**." : !d.day ? "Which day? For example: **tomorrow**, **Friday**, or **26 Dec**." : "What time? For example: **4pm**, **10 in the morning**, or **5 in the evening**."}`)
+      setDraft(d); return
+    }
+    const when = new Date(d.day); when.setHours(d.time.h, d.time.m, 0, 0)
+    if (when.getTime() < Date.now() + 60 * 60 * 1000) {
+      say(roman
+        ? `Ye din aur waqt guzar chuka hai ya bohat qareeb hai: **${fmtWhen(when)}**.\n\nKam az kam aik ghanta baad ka din aur waqt bata dein, jese: **kal 4 baje**.`
+        : `That day and time has passed or is too soon: **${fmtWhen(when)}**.\n\nPlease pick a time at least an hour from now, for example: **tomorrow 4pm**.`)
+      setDraft({ ...d, day: undefined, time: undefined, awaitingConfirm: false }); return
+    }
+    if (when.getTime() > Date.now() + 90 * 24 * 60 * 60 * 1000) {
+      say(roman ? "Appointment zyada se zyada 90 din aage book ho sakti hai. Qareeb ki tareekh bata dein." : "Appointments can be booked up to 90 days ahead. Please pick an earlier date.")
+      setDraft({ ...d, day: undefined, awaitingConfirm: false }); return
     }
     say(roman
-      ? "Zaroor, main appointment book kar deta hun. Pehle ye bata dein: problem kya hai, ya kis doctor se milna hai?"
-      : "Sure, I can book that for you. First tell me: what is the problem, or which doctor would you like to see?")
-    setFlow({ step: "problem", roman })
+      ? `Summary check kar lein:\n${draftSummary(d)}\n\nConfirm karun to booking kar dun? **Han** likhein ya neeche Confirm dabayein. Kuch badalna hai to bas bata dein.`
+      : `Please check the summary:\n${draftSummary(d)}\n\nShall I book it? Reply **yes** or tap Confirm below. To change anything, just tell me.`)
+    setDraft({ ...d, awaitingConfirm: true })
   }
 
-  const askConfirm = (doctor: BookableDoctor, reason: string, when: Date, roman: boolean, patientName?: string) => {
-    say(roman
-      ? `Summary check kar lein:\n- Doctor: **${doctorDisplayName(doctor.full_name)}**${doctor.specialty ? ` — ${doctor.specialty}` : ""}\n- Time: **${fmtWhen(when)}**\n\nConfirm karun to booking kar dun? **Han** likhein ya neeche Confirm dabayein.`
-      : `Please check the summary:\n- Doctor: **${doctorDisplayName(doctor.full_name)}**${doctor.specialty ? ` — ${doctor.specialty}` : ""}\n- Time: **${fmtWhen(when)}**\n\nShall I book it? Reply **yes** or tap Confirm below.`)
-    setFlow({ step: "confirm", roman, doctor, reason, when, patientName })
+  const extractViaLlm = async (text: string, d: BookingDraft | null): Promise<Extracted | null> => {
+    try {
+      const res = await fetch("/api/chat/booking-extract", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(9_000),
+        body: JSON.stringify({ message: text, draft: d ? draftSummary(d).replace(/\*\*/g, "") : "" }),
+      })
+      if (!res.ok) return null
+      const body = (await res.json().catch(() => null)) as { ok?: boolean; extracted?: Extracted } | null
+      return body?.ok && body.extracted ? body.extracted : null
+    } catch {
+      return null
+    }
   }
 
   const createBooking = async (doctor: BookableDoctor, reason: string, when: Date, roman: boolean) => {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
-    if (!user) { say(roman ? "Booking ke liye sign in zaroori hai." : "You must be signed in to book."); setFlow(null); return }
+    if (!user) { say(roman ? "Booking ke liye sign in zaroori hai." : "You must be signed in to book."); setDraft(null); return }
     const nowMs = Date.now()
     if (when.getTime() < nowMs + 60 * 60 * 1000) {
-      say(roman ? "Ye time bohat qareeb ya guzar chuka hai. Kam az kam aik ghanta baad ka time bata dein." : "That time is too soon or has passed. Please pick a time at least an hour from now.")
-      setFlow({ step: "datetime", roman, doctor, reason }); return
+      say(roman ? "Ye waqt bohat qareeb ya guzar chuka hai. Kam az kam aik ghanta baad ka waqt bata dein." : "That time is too soon or has passed. Please pick a time at least an hour from now.")
+      setDraft((c) => (c ? { ...c, day: undefined, time: undefined, awaitingConfirm: false } : c)); return
     }
     if (when.getTime() > nowMs + 90 * 24 * 60 * 60 * 1000) {
-      say(roman ? "Appointment zyada se zyada 90 din aage book ho sakti hai. Qareeb ki date bata dein." : "Appointments can be booked up to 90 days ahead. Please pick an earlier date.")
-      setFlow({ step: "datetime", roman, doctor, reason }); return
+      say(roman ? "Appointment zyada se zyada 90 din aage book ho sakti hai. Qareeb ki tareekh bata dein." : "Appointments can be booked up to 90 days ahead. Please pick an earlier date.")
+      setDraft((c) => (c ? { ...c, day: undefined, awaitingConfirm: false } : c)); return
     }
-    // Re-check approval + availability at booking time, same as the
-    // booking page; then the 30-minute double-booking window.
     const { data: fresh } = await supabase
       .from("profiles")
       .select("id, availability_status, doctors!doctors_user_id_fkey!inner(status)")
@@ -244,17 +308,19 @@ export function PatientChatPanel({ compact }: { compact?: boolean } = {}) {
     const row = fresh as unknown as { availability_status?: string; doctors?: { status?: string } } | null
     if (!row || row.availability_status !== "available" || row.doctors?.status !== "approved") {
       say(roman ? "Ye doctor ab available nahi hain. Koi aur doctor choose kar lein, main list dikha deta hun." : "That doctor is no longer available. Let me show the available doctors again.")
-      setFlow(null); void startBooking(reason, roman); return
+      setDraft((c) => (c ? { ...c, doctor: undefined, awaitingConfirm: false } : c))
+      if (draft) void nextStep({ ...draft, doctor: undefined, awaitingConfirm: false })
+      return
     }
     const clashStart = new Date(when.getTime() - 30 * 60 * 1000).toISOString()
     const clashEnd = new Date(when.getTime() + 30 * 60 * 1000).toISOString()
     const { data: clashes, error: clashError } = await supabase
       .from("appointments").select("id").eq("doctor_id", doctor.id)
       .neq("status", "Cancelled").gte("scheduled_at", clashStart).lte("scheduled_at", clashEnd).limit(1)
-    if (clashError) { say(roman ? "Time check nahi ho saka, thodi dair baad phir try karein." : "I could not check that time just now, please try again."); return }
+    if (clashError) { say(roman ? "Waqt check nahi ho saka, thodi dair baad phir try karein." : "I could not check that time just now, please try again."); return }
     if (clashes && clashes.length > 0) {
-      say(roman ? `**${fmtWhen(when)}** par is doctor ki pehle se appointment hai. Koi aur time bata dein.` : `That time is already booked with this doctor. Please pick a different time.`)
-      setFlow({ step: "datetime", roman, doctor, reason }); return
+      say(roman ? `**${fmtWhen(when)}** par is doctor ki pehle se appointment hai. Koi aur waqt bata dein.` : `That time is already booked with this doctor. Please pick a different time.`)
+      setDraft((c) => (c ? { ...c, time: undefined, awaitingConfirm: false } : c)); return
     }
     const { data: inserted, error: insertError } = await supabase.from("appointments").insert({
       patient_id: user.id, doctor_id: doctor.id,
@@ -263,9 +329,9 @@ export function PatientChatPanel({ compact }: { compact?: boolean } = {}) {
     if (insertError || !inserted?.id) {
       console.error("Agent booking failed:", insertError)
       say(roman ? "Appointment book nahi ho saki. Details check karke phir try karein, ya Book Appointment page se book kar lein." : "Your appointment could not be booked. Please try again, or use the Book Appointment page.")
-      setFlow(null); return
+      setDraft(null); return
     }
-    setFlow(null)
+    setDraft(null)
     setBooked({ doctorName: doctorDisplayName(doctor.full_name), specialty: doctor.specialty, when, emailState: "sending" })
     say(roman
       ? `Ho gaya! **${doctorDisplayName(doctor.full_name)}** ke sath **${fmtWhen(when)}** ki appointment book kar di hai. Status: **Requested**. Confirmation email bhej raha hun.`
@@ -307,13 +373,13 @@ export function PatientChatPanel({ compact }: { compact?: boolean } = {}) {
     }))
     const list = appointments.map((a, i) => `${i + 1}. **${a.doctorName}** — ${fmtWhen(new Date(a.scheduled_at))} (${a.status})`).join("\n")
     say(roman ? `Ye upcoming appointments hain:\n${list}\n\nKonsi cancel karun? Number likh dein.` : `Your upcoming appointments:\n${list}\n\nWhich one should I cancel? Reply with the number.`)
-    setFlow({ step: "cancel-choice", roman, appointments })
+    setCancelFlow({ step: "cancel-choice", roman, appointments })
   }
 
   const cancelAppointment = async (appt: OwnAppointment, roman: boolean) => {
     const supabase = createClient()
     const { error } = await supabase.from("appointments").update({ status: "Cancelled" }).eq("id", appt.id)
-    setFlow(null)
+    setCancelFlow(null)
     if (error) { say(roman ? "Appointment cancel nahi ho saki, My Appointments se try karein." : "That appointment could not be cancelled, please try from My Appointments."); return }
     say(roman ? `**${appt.doctorName}** ke sath ${fmtWhen(new Date(appt.scheduled_at))} wali appointment cancel kar di hai.` : `Your appointment with **${appt.doctorName}** on ${fmtWhen(new Date(appt.scheduled_at))} is cancelled.`)
     void fetch("/api/appointments/notify", {
@@ -324,80 +390,126 @@ export function PatientChatPanel({ compact }: { compact?: boolean } = {}) {
 
   /** Returns true when the message was consumed by the booking flow. */
   const handleFlowMessage = async (text: string): Promise<boolean> => {
-    const roman = flow?.roman ?? isRomanUrdu(text)
-    if (!flow) {
-      if (detectCancelIntent(text)) { await startCancel(roman); return true }
-      if (detectBookingIntent(text)) { await startBooking(text, roman); return true }
+    const roman = draft?.roman ?? cancelFlow?.roman ?? isRomanUrdu(text)
+
+    if (cancelFlow) {
+      if (cancelFlow.step === "cancel-choice") {
+        const idx = parseChoice(text, cancelFlow.appointments.length)
+        if (idx === null) { say(cancelFlow.roman ? "List mein se number likh dein." : "Reply with the number from the list."); return true }
+        const appt = cancelFlow.appointments[idx]
+        say(cancelFlow.roman ? `**${appt.doctorName}** ke sath ${fmtWhen(new Date(appt.scheduled_at))} wali appointment cancel kar dun? **Han** ya **nahi** likhein.` : `Cancel your appointment with **${appt.doctorName}** on ${fmtWhen(new Date(appt.scheduled_at))}? Reply **yes** or **no**.`)
+        setCancelFlow({ step: "cancel-confirm", roman: cancelFlow.roman, appointment: appt }); return true
+      }
+      if (isYes(text)) { await cancelAppointment(cancelFlow.appointment, cancelFlow.roman); return true }
+      say(cancelFlow.roman ? "Theek hai, appointment cancel nahi ki." : "Okay, your appointment stays as it is.")
+      setCancelFlow(null); return true
+    }
+
+    if (detectCancelIntent(text)) { setDraft(null); await startCancel(roman); return true }
+
+    const deterministicIntent = detectBookingIntent(text)
+    if (!draft && !deterministicIntent && !looksBookingRelated(text)) return false
+
+    // LLM extraction + deterministic parser, dono; LLM date/time/naam
+    // mein aage, parser khali jagah bharta hai. Aik fail ho to doosra.
+    const extracted = await extractViaLlm(text, draft)
+    if (!draft && !deterministicIntent && extracted?.intent !== "book") return false
+    if (extracted?.intent === "cancel") { setDraft(null); await startCancel(roman); return true }
+
+    let d: BookingDraft = draft ? { ...draft, roman: isRomanUrdu(text) ? true : text.trim().split(/\s+/).length > 3 ? false : draft.roman } : { roman }
+    let gotEntity = false
+
+    if (extracted?.stop || (draft && isStop(text) && !extracted?.date && !extracted?.time)) {
+      say(d.roman ? "Theek hai, booking rok di hai. Kuch aur madad chahiye to bata dein." : "Okay, I have stopped the booking. Tell me if you need anything else.")
+      setDraft(null); return true
+    }
+
+    // Deterministic din/waqt/naam
+    const parsed = parseBookingDateTime(text)
+    if (parsed) {
+      d.day = new Date(parsed.when); d.day.setHours(0, 0, 0, 0); gotEntity = true
+      if (!parsed.needsTime) d.time = { h: parsed.when.getHours(), m: parsed.when.getMinutes() }
+    } else {
+      const t = parseTimeOnly(text)
+      if (t && (draft || deterministicIntent)) { d.time = t; gotEntity = true }
+    }
+    const nameFromText = extractPatientName(text)
+    if (nameFromText) { d.patientName = nameFromText; gotEntity = true }
+
+    // LLM entities override (mind-change yahin se aata hai)
+    if (extracted?.problem) { d.problem = extracted.problem; gotEntity = true }
+    if (extracted?.patientName) { d.patientName = extracted.patientName; gotEntity = true }
+    if (extracted?.date) {
+      const [y, mo, da] = extracted.date.split("-").map(Number)
+      d.day = new Date(y, mo - 1, da); gotEntity = true
+    }
+    if (extracted?.time) {
+      const [h, m] = extracted.time.split(":").map(Number)
+      d.time = { h, m }; gotEntity = true
+    }
+
+    // Doctor: naam / number / LLM id — hamesha live directory se
+    const doctors = await loadDoctors()
+    if (doctors && doctors.length > 0) {
+      let chosen: BookableDoctor | undefined
+      if (extracted?.doctorId) chosen = doctors.find((doc) => doc.id === extracted.doctorId)
+      if (!chosen && d.offered && extracted?.doctorChoice) chosen = d.offered[extracted.doctorChoice - 1]
+      if (!chosen && d.offered) {
+        const idx = parseChoice(text, d.offered.length)
+        if (idx !== null) chosen = d.offered[idx]
+      }
+      if (!chosen) {
+        const byName = matchDoctors(doctors, text).doctors
+        // Naam tabhi jab message mein doctor ka naam asal mein ho,
+        // problem ke alfaaz se specialty match doctor-select nahi karta.
+        const nameHit = byName.filter((doc) =>
+          doc.full_name.toLowerCase().replace(/^dr\.?\s*/, "").split(/\s+/).some((w) => w.length > 2 && text.toLowerCase().includes(w)))
+        if (nameHit.length === 1) chosen = nameHit[0]
+      }
+      if (chosen) { d.doctor = chosen; d.offered = undefined; gotEntity = true }
+      if (!d.problem) {
+        const { label } = matchDoctors(doctors, text)
+        if (label) { d.problem = text.trim().slice(0, 120); gotEntity = true }
+      }
+    }
+
+    const confirmed = extracted?.confirm || isYes(text)
+    const denied = extracted?.deny || isNo(text)
+
+    // Summary par han = booking; nahi = kya badalna hai, draft rehta hai
+    if (d.awaitingConfirm && d.doctor && d.day && d.time) {
+      if (confirmed && !gotEntity) {
+        const when = new Date(d.day); when.setHours(d.time.h, d.time.m, 0, 0)
+        await createBooking(d.doctor, `${d.problem || "Appointment"}${d.patientName ? ` (Patient: ${d.patientName})` : ""}`, when, d.roman)
+        return true
+      }
+      if (denied && !gotEntity) {
+        say(d.roman ? "Theek hai, abhi booking nahi ki. Kya badalna hai — doctor, din, waqt ya naam? Bas bata dein." : "Okay, I have not booked yet. What should I change — doctor, day, time or name? Just tell me.")
+        setDraft({ ...d, awaitingConfirm: false }); return true
+      }
+    }
+
+    // Beech mein sawal: draft mehfooz, jawab aam chat se
+    if (!gotEntity && (extracted?.intent === "question" || /\?\s*$/.test(text.trim()))) {
+      if (draft) setDraft(d)
       return false
     }
-    if (isNo(text) && flow.step !== "confirm" && flow.step !== "cancel-confirm") {
-      say(flow.roman ? "Theek hai, booking rok di hai. Kuch aur madad chahiye to bata dein." : "Okay, I have stopped the booking. Tell me if you need anything else.")
-      setFlow(null); return true
-    }
-    switch (flow.step) {
-      case "problem": {
-        const doctors = await loadDoctors()
-        if (!doctors || doctors.length === 0) { say(flow.roman ? "Filhal koi doctor available nahi hai." : "No doctor is currently available."); setFlow(null); return true }
-        const { doctors: matched, label } = matchDoctors(doctors, text)
-        if (matched.length === 1) { await askName(matched[0], text, flow.roman); return true }
-        if (matched.length > 1) { askDoctorChoice(matched, text, flow.roman, label); return true }
-        if (label) {
-          say(flow.roman ? `Filhal yahan koi aisa doctor available nahi jo aap ki problem solve kar sake (${label}). Available doctors ye hain:` : `Right now there is no available doctor here for this problem (${label}). These doctors are available:`)
-          askDoctorChoice(doctors, text, flow.roman, null); return true
-        }
-        askDoctorChoice(doctors, text, flow.roman, null); return true
-      }
-      case "doctor": {
-        const idx = parseChoice(text, flow.doctors.length)
-        const byName = matchDoctors(flow.doctors, text).doctors
-        const doctor = idx !== null ? flow.doctors[idx] : byName.length === 1 ? byName[0] : null
-        if (!doctor) { say(flow.roman ? "Samajh nahi aya. List mein se number ya doctor ka naam likh dein." : "I did not catch that. Reply with the number or the doctor's name from the list."); return true }
-        await askName(doctor, flow.reason, flow.roman); return true
-      }
-      case "name": {
-        const profileName = (askName as unknown as { profileName?: string }).profileName || ""
-        const patientName = isYes(text) && profileName ? profileName : text.trim()
-        if (patientName.length < 2) { say(flow.roman ? "Patient ka naam likh dein." : "Please write the patient name."); return true }
-        if (flow.pendingWhen) { askConfirm(flow.doctor, flow.reason, flow.pendingWhen, flow.roman, patientName); return true }
-        say(flow.roman ? `Shukriya **${patientName}**. Ab date aur time bata dein, masalan: kal 4 baje, ya 26 Dec 4pm.` : `Thanks **${patientName}**. Now the date and time, for example: tomorrow 4pm, or 26 Dec 4pm.`)
-        setFlow({ step: "datetime", roman: flow.roman, doctor: flow.doctor, reason: flow.reason, patientName }); return true
-      }
-      case "datetime": {
-        const parsed = parseBookingDateTime(text)
-        if (parsed && !parsed.needsTime) { askConfirm(flow.doctor, flow.reason, parsed.when, flow.roman, flow.patientName); return true }
-        if (parsed?.needsTime) {
-          say(flow.roman ? `Din theek hai: **${fmtWhen(parsed.when).split(",").slice(0, 2).join(",")}**. Kis time? Masalan: 4 baje.` : `Day noted. What time? For example: 4pm.`)
-          setFlow({ ...flow, pendingDay: parsed.when }); return true
-        }
-        const timeOnly = parseTimeOnly(text)
-        if (timeOnly && flow.pendingDay) {
-          const when = new Date(flow.pendingDay); when.setHours(timeOnly.h, timeOnly.m, 0, 0)
-          askConfirm(flow.doctor, flow.reason, when, flow.roman, flow.patientName); return true
-        }
-        say(flow.roman ? "Din aur time samajh nahi aya. Is tarah likh dein: kal 4 baje, ya 26 Dec 4pm." : "I could not read that day and time. Try: tomorrow 4pm, or 26 Dec 4pm.")
-        return true
-      }
-      case "confirm": {
-        if (isYes(text)) { await createBooking(flow.doctor, flow.patientName ? `${flow.reason} (Patient: ${flow.patientName})` : flow.reason, flow.when, flow.roman); return true }
-        if (isNo(text)) { say(flow.roman ? "Theek hai, booking nahi ki. Kuch aur chahiye to bata dein." : "Okay, I have not booked anything. Tell me if you need anything else."); setFlow(null); return true }
-        const parsed = parseBookingDateTime(text)
-        if (parsed && !parsed.needsTime) { askConfirm(flow.doctor, flow.reason, parsed.when, flow.roman, flow.patientName); return true }
-        say(flow.roman ? "Confirm karne ke liye **han** likhein, ya **nahi** likh dein. Time badalna hai to naya time likh dein." : "Reply **yes** to confirm, or **no** to stop. To change the time, just write the new time.")
-        return true
-      }
-      case "cancel-choice": {
-        const idx = parseChoice(text, flow.appointments.length)
-        if (idx === null) { say(flow.roman ? "List mein se number likh dein." : "Reply with the number from the list."); return true }
-        const appt = flow.appointments[idx]
-        say(flow.roman ? `**${appt.doctorName}** ke sath ${fmtWhen(new Date(appt.scheduled_at))} wali appointment cancel kar dun? **Han** ya **nahi** likhein.` : `Cancel your appointment with **${appt.doctorName}** on ${fmtWhen(new Date(appt.scheduled_at))}? Reply **yes** or **no**.`)
-        setFlow({ step: "cancel-confirm", roman: flow.roman, appointment: appt }); return true
-      }
-      case "cancel-confirm": {
-        if (isYes(text)) { await cancelAppointment(flow.appointment, flow.roman); return true }
-        say(flow.roman ? "Theek hai, appointment cancel nahi ki." : "Okay, your appointment stays as it is.")
-        setFlow(null); return true
+
+    // Naam ka jawab: doctor select, naam reh gaya, aur message saaf
+    // naam jaisa hai (ya profile naam par han)
+    if (!d.patientName && d.doctor) {
+      if (isYes(text) && d.profileName) { d.patientName = d.profileName; gotEntity = true }
+      else if (!gotEntity && /^[A-Za-z][A-Za-z.'-]*(?:\s+[A-Za-z][A-Za-z.'-]*){0,3}$/.test(text.trim()) && text.trim().length >= 2) {
+        d.patientName = text.trim(); gotEntity = true
       }
     }
+    // Problem ka jawab: koi entity nahi mili, message hi problem hai
+    if (!d.problem && !d.doctor && !gotEntity && draft && !isYes(text) && !isNo(text)) {
+      d.problem = text.trim().slice(0, 120); gotEntity = true
+    }
+
+    d.awaitingConfirm = false
+    await nextStep(d)
     return true
   }
 
@@ -583,19 +695,19 @@ export function PatientChatPanel({ compact }: { compact?: boolean } = {}) {
         </div>
       )}
 
-      {flow?.step === "confirm" && (
+      {draft?.awaitingConfirm && (
         <div className="flex gap-2 px-4 pb-2">
-          <Button type="button" className="flex-1 gap-2" disabled={isLoading} onClick={() => handleSend(flow.roman ? "han" : "yes")}>
-            <Check className="h-4 w-4" /> {flow.roman ? "Confirm booking" : "Confirm booking"}
+          <Button type="button" className="flex-1 gap-2" disabled={isLoading} onClick={() => handleSend(draft.roman ? "han" : "yes")}>
+            <Check className="h-4 w-4" /> Confirm booking
           </Button>
-          <Button type="button" variant="outline" className="flex-1 gap-2" disabled={isLoading} onClick={() => handleSend(flow.roman ? "nahi" : "no")}>
-            <X className="h-4 w-4" /> {flow.roman ? "Nahi" : "Cancel"}
+          <Button type="button" variant="outline" className="flex-1 gap-2" disabled={isLoading} onClick={() => handleSend(draft.roman ? "nahi" : "no")}>
+            <X className="h-4 w-4" /> {draft.roman ? "Nahi" : "Cancel"}
           </Button>
         </div>
       )}
-      {flow?.step === "doctor" && (
+      {draft?.offered && !draft.doctor && (
         <div className="flex flex-wrap gap-2 px-4 pb-2">
-          {flow.doctors.map((d, i) => (
+          {draft.offered.map((d, i) => (
             <button key={d.id} type="button" disabled={isLoading} onClick={() => handleSend(String(i + 1))}
               className="min-h-10 rounded-full border bg-muted/30 px-3 py-1.5 text-xs transition hover:bg-muted disabled:opacity-50">
               {i + 1}. {doctorDisplayName(d.full_name)}

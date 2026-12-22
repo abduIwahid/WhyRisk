@@ -3,6 +3,7 @@ import { Quicksand } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { MotionProvider } from "@/components/providers/MotionProvider";
+import { FloatingAssistant } from "@/components/shared/FloatingAssistant";
 
 // Quicksand across the whole site (Wadi's pick, 2026-11-02, approved from a
 // full-site mockup): one rounded geometric sans for body, display and data.
@@ -90,6 +91,7 @@ export default function RootLayout({
     <html lang="en" className={cn("font-sans", quicksand.variable, quicksandDisplay.variable, quicksandMono.variable)}>
       <body className="antialiased">
         <MotionProvider>{children}</MotionProvider>
+        <FloatingAssistant />
       </body>
     </html>
   );

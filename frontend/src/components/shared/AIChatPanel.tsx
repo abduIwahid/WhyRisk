@@ -28,6 +28,9 @@ interface Message {
 
 interface AIChatPanelProps {
   patientId?: string | null
+  /** Overlay (floating button) mode: fill the overlay box instead
+   *  of the full assistant-page height. */
+  compact?: boolean
 }
 
 const SUGGESTED_PROMPTS = [
@@ -248,7 +251,7 @@ function generateLocalResponse(message: string, patientContext: string, modelSta
   return `**I'm the WhyRisk AI Assistant**, your clinical decision support assistant.\n\nI can answer questions about:\n• Patient risk summaries and clinical factors\n• Model performance and predictions\n• High-risk protocols and clinical guidance\n\nTo get patient-specific insights: **Select a patient from the dropdown above**, then ask about their risk, lab drivers, or request a discharge summary.\n\nWhat would you like to know?`
 }
 
-export function AIChatPanel({ patientId }: AIChatPanelProps) {
+export function AIChatPanel({ patientId, compact }: AIChatPanelProps) {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "welcome",
@@ -479,7 +482,7 @@ export function AIChatPanel({ patientId }: AIChatPanelProps) {
   }
 
   return (
-    <Card className="flex flex-col h-[calc(100dvh-12rem)] min-h-[420px] border shadow-card">
+    <Card className={`flex flex-col border shadow-card ${compact ? "h-full min-h-0 border-0 shadow-none" : "h-[calc(100dvh-12rem)] min-h-[420px]"}`}>
       <CardHeader className="border-b bg-muted/20 pb-4">
         <div className="flex items-center gap-2">
           <Bot className="h-5 w-5 text-primary" />

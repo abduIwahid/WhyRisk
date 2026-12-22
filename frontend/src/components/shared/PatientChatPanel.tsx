@@ -92,7 +92,7 @@ function generateLocalFallback(message: string): string {
   return "I'm the WhyRisk AI Assistant. Tell me a bit about your symptoms, how long you've had them and how they feel, and I'll suggest which specialist to book with.\n\nI can't diagnose you or run clinical predictions; a doctor handles that once you're booked in.\n\n(Note: the AI service isn't reachable right now, so this is a general fallback response.)"
 }
 
-export function PatientChatPanel() {
+export function PatientChatPanel({ compact }: { compact?: boolean } = {}) {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "welcome",
@@ -200,7 +200,7 @@ export function PatientChatPanel() {
     })
 
   return (
-    <Card className="flex flex-col h-[calc(100dvh-12rem)] min-h-[420px] border shadow-card">
+    <Card className={`flex flex-col border shadow-card ${compact ? "h-full min-h-0 border-0 shadow-none" : "h-[calc(100dvh-12rem)] min-h-[420px]"}`}>
       <CardHeader className="border-b bg-muted/20 pb-4">
         <div className="flex items-center gap-2">
           <Bot className="h-5 w-5 text-primary" />

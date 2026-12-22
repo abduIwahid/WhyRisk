@@ -173,7 +173,6 @@ export default function BookAppointmentPage() {
         status: "Requested",
         emailState: inserted?.id ? "sending" : "not-sent",
       })
-      setSuccess(true)
       if (inserted?.id) {
         try {
           const res = await fetch("/api/appointments/notify", {

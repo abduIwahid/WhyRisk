@@ -19,7 +19,7 @@ export default async function DashboardPage() {
   // Total Patients counts the clinical patients table; Active Doctors
   // counts APPROVED doctors only (doctors.status), not every profile
   // that happens to carry the doctor role.
-  const [alertsRes, patientsRes, alertsCountRes, doctorsRes, criticalRes, predictionsRes] = await Promise.all([
+  const [alertsRes, patientsRes, alertsCountRes, doctorsRes, criticalRes, predictionsRes, viewer] = await Promise.all([
     // Recent new alerts (both High and Critical)
     supabase
       .from('alerts')
@@ -33,6 +33,9 @@ export default async function DashboardPage() {
     supabase.from('doctors').select('*', { count: 'exact', head: true }).eq('status', 'approved'),
     supabase.from('alerts').select('*', { count: 'exact', head: true }).eq('status', 'New').eq('severity', 'Critical'),
     supabase.from('predictions').select('*', { count: 'exact', head: true }),
+    // Viewer profile joins the same batch instead of waterfalling
+    // after it (auth + profile were two extra serial round trips).
+    getCurrentProfile(),
   ])
 
   const recentAlerts = alertsRes.data
@@ -42,7 +45,6 @@ export default async function DashboardPage() {
   // counts below are RLS-scoped, and the page must SAY which scope —
   // previously every viewer saw identical unlabelled numbers that
   // silently meant different things per role.
-  const viewer = await getCurrentProfile()
   let hospitalName: string | null = null
   if (viewer?.hospital_id) {
     const { data: hospital } = await supabase

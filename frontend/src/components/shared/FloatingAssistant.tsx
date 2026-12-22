@@ -13,8 +13,19 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { MessageCircle, Sparkles, X } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
-import { AIChatPanel } from "@/components/shared/AIChatPanel"
-import { PatientChatPanel } from "@/components/shared/PatientChatPanel"
+import dynamic from "next/dynamic"
+
+// Chat panels (and their markdown/streaming code) load only when the
+// user actually opens the overlay — they were in every page's bundle
+// via the root layout, including login and the landing page.
+const AIChatPanel = dynamic(
+  () => import("@/components/shared/AIChatPanel").then((m) => m.AIChatPanel),
+  { ssr: false }
+)
+const PatientChatPanel = dynamic(
+  () => import("@/components/shared/PatientChatPanel").then((m) => m.PatientChatPanel),
+  { ssr: false }
+)
 
 const HIDDEN_PREFIXES = [
   "/assistant",
@@ -36,8 +47,11 @@ export function FloatingAssistant() {
   useEffect(() => {
     let cancelled = false
     const supabase = createClient()
-    supabase.auth.getUser().then(({ data }) => {
-      if (!cancelled) setSignedIn(Boolean(data.user))
+    // getSession reads the local cookie — no network round trip on
+    // every page mount just to decide the overlay's sign-in prompt.
+    // (The chat API still validates the user server-side.)
+    supabase.auth.getSession().then(({ data }) => {
+      if (!cancelled) setSignedIn(Boolean(data.session?.user))
     }).catch(() => {
       if (!cancelled) setSignedIn(false)
     })

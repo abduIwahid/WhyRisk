@@ -93,11 +93,12 @@ export function LoginForm({
 
     // Enforced again server-side by middleware — this just gives a fast,
     // portal-specific error instead of a silent redirect after the fact.
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", data.user.id)
-      .single()
+    // Profile + doctor-status in ONE parallel batch: serial awaits
+    // here added a full Supabase round trip to every doctor login.
+    const [{ data: profile }, { data: doctor }] = await Promise.all([
+      supabase.from("profiles").select("role").eq("id", data.user.id).single(),
+      supabase.from("doctors").select("status").eq("user_id", data.user.id).maybeSingle(),
+    ])
 
     const staffRoles = ["doctor", "super_admin", "hospital_admin", "nurse", "data_scientist"]
     const actualRole = profile?.role
@@ -107,7 +108,6 @@ export function LoginForm({
       // signup whose setup isn't finished) — onboarding is where the
       // profile gets completed, not a portal-mismatch error.
       router.push("/onboarding")
-      router.refresh()
       setLoading(false)
       return
     }
@@ -130,12 +130,6 @@ export function LoginForm({
     }
 
     if (actualRole === "doctor") {
-      const { data: doctor } = await supabase
-        .from("doctors")
-        .select("status")
-        .eq("user_id", data.user.id)
-        .single()
-
       // One policy at every door (QA Round 3, auth M4 / onboarding O-9):
       // middleware and the auth callback KEEP the session and route an
       // unapproved doctor to /pending-approval, whose page needs the
@@ -145,7 +139,6 @@ export function LoginForm({
       // way, matching middleware.
       if (doctor?.status !== "approved") {
         router.push("/pending-approval")
-        router.refresh()
         setLoading(false)
         return
       }
@@ -164,8 +157,9 @@ export function LoginForm({
     ) {
       destination = nextParam
     }
+    // No router.refresh() here: push already fetches the destination
+    // server render; refresh forced a second full render of it.
     router.push(destination)
-    router.refresh()
     setLoading(false)
   }
 

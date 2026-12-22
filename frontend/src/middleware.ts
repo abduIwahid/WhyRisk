@@ -152,24 +152,20 @@ export async function middleware(request: NextRequest) {
   let profileComplete = false
   let doctorStatus: string | null = null
   if (needsRoleRouting && user) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role, full_name')
-      .eq('id', user.id)
-      .single()
+    // Profile + doctor-status in one parallel batch (doctor status
+    // feeds the auth-route home redirect and the unapproved-doctor
+    // clinical gate). Serial awaits added a full database round
+    // trip to every signed-in clinical navigation.
+    const wantDoctorStatus = isAuthRoute || isClinicalArea
+    const [{ data: profile }, doctorRes] = await Promise.all([
+      supabase.from('profiles').select('role, full_name').eq('id', user.id).single(),
+      wantDoctorStatus
+        ? supabase.from('doctors').select('status').eq('user_id', user.id).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ])
     role = profile?.role ?? null
     profileComplete = Boolean(profile?.full_name && profile.full_name.trim().length > 0)
-
-    // Doctor status feeds only the auth-route home redirect and the
-    // unapproved-doctor clinical gate — not the patient-area gate.
-    if (role === 'doctor' && (isAuthRoute || isClinicalArea)) {
-      const { data: doctor } = await supabase
-        .from('doctors')
-        .select('status')
-        .eq('user_id', user.id)
-        .single()
-      doctorStatus = doctor?.status ?? null
-    }
+    if (role === 'doctor') doctorStatus = doctorRes.data?.status ?? null
   }
 
   const homeForRole = (r: string | null) => {

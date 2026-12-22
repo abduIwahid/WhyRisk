@@ -1,37 +1,44 @@
 "use client"
 
-import type { ReactNode } from "react"
+import { useEffect, useRef, type ReactNode } from "react"
 import { BrainCircuit, Database, LayoutDashboard, ShieldCheck } from "lucide-react"
 import { AnimatedFactorBars } from "@/components/shared/AnimatedFactorBars"
-import { SlideIn } from "@/components/shared/SlideIn"
 import { Section, SectionHead } from "@/components/landing/chrome"
 import { SEVERITY_HEX } from "@/lib/status"
 
 /**
- * Features as flowing editorial rows (Wadi motion round,
- * 16 Dec 2026): the card grid is gone. Each feature is a full-width
- * row on the background, big outlined numeral + heading + text,
- * separated by hairlines, revealing one by one with staggered
- * delays. Content = WhyRisk's four standing claims, unchanged,
- * mini visuals kept inline in their rows.
+ * Features as sticky stacking cards (Wadi final, 22 Dec 2026):
+ * each feature is a full-width card that sticks near the top of the
+ * viewport while the next card scrolls up and stacks over it; the
+ * covered card scales down slightly and dims. Content = WhyRisk's
+ * four standing claims, unchanged, mini visuals kept inline.
+ * Reduced-motion users keep the sticky stack without scale/dim.
  */
 
-function FeatureRow({
+const CARD_BG = ["bg-secondary", "bg-card", "bg-muted", "bg-secondary"]
+
+function FeatureCard({
   index,
   icon: Icon,
   title,
   description,
+  cardRef,
   children,
 }: {
   index: number
   icon: React.ElementType
   title: string
   description: ReactNode
+  cardRef: (el: HTMLElement | null) => void
   children?: ReactNode
 }) {
   return (
-    <SlideIn direction="up" delay={index * 0.09}>
-      <div className="row-flow group grid gap-x-8 gap-y-4 border-t border-border px-2 py-9 last:border-b md:grid-cols-[110px_1fr_1.15fr] md:items-start md:py-11">
+    <article
+      ref={cardRef}
+      style={{ top: 84 + index * 20 }}
+      className={`group sticky mb-[9vh] flex min-h-[min(60vh,500px)] origin-top flex-col justify-center border border-border p-[clamp(26px,4.5vw,52px)] shadow-[0_-12px_34px_rgba(3,57,79,0.10),0_22px_44px_rgba(3,57,79,0.10)] will-change-transform max-md:mb-[7vh] max-md:min-h-[74vh] max-md:p-[26px_22px] ${CARD_BG[index]}`}
+    >
+      <div className="grid gap-x-8 gap-y-4 md:grid-cols-[110px_1fr_1.15fr] md:items-start">
         <span
           aria-hidden="true"
           className="font-sans text-[clamp(42px,6vw,60px)] font-extrabold leading-none text-transparent transition-transform duration-300 group-hover:-translate-y-1 [-webkit-text-stroke:2px_rgb(var(--brand))]"
@@ -53,7 +60,7 @@ function FeatureRow({
           {children}
         </div>
       </div>
-    </SlideIn>
+    </article>
   )
 }
 
@@ -64,8 +71,58 @@ const MINI_FACTORS = [
 ]
 
 export function FeatureBento() {
+  const cardsRef = useRef<Array<HTMLElement | null>>([])
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    let ticking = false
+    const update = () => {
+      ticking = false
+      const cards = cardsRef.current.filter(Boolean) as HTMLElement[]
+      const vh = window.innerHeight
+      cards.forEach((card, i) => {
+        const next = cards[i + 1]
+        if (!next) {
+          card.style.transform = ""
+          card.style.filter = ""
+          return
+        }
+        const nextTop = next.getBoundingClientRect().top
+        const cardTop = card.getBoundingClientRect().top
+        const start = vh * 0.92
+        const end = cardTop + 90
+        const p = Math.max(0, Math.min(1, (start - nextTop) / Math.max(1, start - end)))
+        card.style.transform = `scale(${(1 - p * 0.04).toFixed(4)})`
+        card.style.filter = `brightness(${(1 - p * 0.1).toFixed(3)}) saturate(${(1 - p * 0.25).toFixed(3)})`
+      })
+    }
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true
+        requestAnimationFrame(update)
+      }
+    }
+    window.addEventListener("scroll", onScroll, { passive: true })
+    window.addEventListener("resize", onScroll)
+    update()
+    return () => {
+      window.removeEventListener("scroll", onScroll)
+      window.removeEventListener("resize", onScroll)
+      cardsRef.current.forEach((card) => {
+        if (card) {
+          card.style.transform = ""
+          card.style.filter = ""
+        }
+      })
+    }
+  }, [])
+
+  const setCardRef = (index: number) => (el: HTMLElement | null) => {
+    cardsRef.current[index] = el
+  }
+
   return (
-    <Section dots id="features">
+    <Section dots id="features" overflowVisible>
       <SectionHead
         eyebrow="What it does"
         title={
@@ -76,8 +133,9 @@ export function FeatureBento() {
       />
 
       <div>
-        <FeatureRow
+        <FeatureCard
           index={0}
+          cardRef={setCardRef(0)}
           icon={BrainCircuit}
           title="Explainable by default"
           description="Every score ships with its reasons: the factors that pushed it up or down, with weights."
@@ -85,10 +143,11 @@ export function FeatureBento() {
           <div className="mt-6 w-full max-w-sm">
             <AnimatedFactorBars factors={MINI_FACTORS} />
           </div>
-        </FeatureRow>
+        </FeatureCard>
 
-        <FeatureRow
+        <FeatureCard
           index={1}
+          cardRef={setCardRef(1)}
           icon={Database}
           title="Trained on real survey data"
           description="A LightGBM model trained on the CDC BRFSS 2015 dataset: balanced training file, held-out test split, one honest accuracy figure."
@@ -106,10 +165,11 @@ export function FeatureBento() {
               </div>
             ))}
           </dl>
-        </FeatureRow>
+        </FeatureCard>
 
-        <FeatureRow
+        <FeatureCard
           index={2}
+          cardRef={setCardRef(2)}
           icon={ShieldCheck}
           title="Honest by design"
           description="One trained model today. Everything else is labelled roadmap. This site never dresses up a guess as a prediction."
@@ -132,10 +192,11 @@ export function FeatureBento() {
               Stroke: roadmap, labelled
             </li>
           </ul>
-        </FeatureRow>
+        </FeatureCard>
 
-        <FeatureRow
+        <FeatureCard
           index={3}
+          cardRef={setCardRef(3)}
           icon={LayoutDashboard}
           title="Portals for every role"
           description="Patient and doctor portals with appointments and an admin overview, protected by row-level security."
@@ -144,7 +205,7 @@ export function FeatureBento() {
             Patient <span aria-hidden="true" className="mx-1 text-brand">·</span> Doctor{" "}
             <span aria-hidden="true" className="mx-1 text-brand">·</span> Admin
           </p>
-        </FeatureRow>
+        </FeatureCard>
       </div>
     </Section>
   )

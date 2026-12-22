@@ -35,19 +35,20 @@ export default function PatientDoctorsPage() {
       // Approved doctors only — the same directory source the booking
       // page uses. Availability is shown honestly; only available
       // doctors get a Book button.
-      const base = "id, full_name, specialty, department, availability_status, doctors!doctors_user_id_fkey!inner(status)"
-      let { data, error } = await supabase
+      const first = await supabase
         .from("profiles")
-        .select(`${base}, hospitals(name)`)
+        .select("id, full_name, specialty, department, availability_status, hospitals(name), doctors!doctors_user_id_fkey!inner(status)")
         .eq("role", "doctor")
         .eq("doctors.status", "approved")
         .order("full_name")
+      let data: unknown = first.data
+      let error: unknown = first.error
       if (error) {
         // Hospital join unavailable under RLS — list doctors without it
         // rather than failing the whole page.
         const retry = await supabase
           .from("profiles")
-          .select(base)
+          .select("id, full_name, specialty, department, availability_status, doctors!doctors_user_id_fkey!inner(status)")
           .eq("role", "doctor")
           .eq("doctors.status", "approved")
           .order("full_name")

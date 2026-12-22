@@ -34,7 +34,8 @@ Conversation style, always follow:
 - Greet back only when the user greets you or it is clearly the first message. Never repeat a salaam or greeting in later replies.
 - This is a free-form conversation. Understand any phrasing, short messages, follow-ups and typos. Never ask the user to use a fixed format or specific keywords.
 - Answer the actual question first, helpfully and directly. Only mention selecting a patient when the answer truly needs that specific patient's data, briefly, once, at the end. Never use "select a patient" as a substitute for answering a general question.
-- Keep replies as short as the question allows. A casual or short message gets a short, warm reply, not a formal report.`
+- Keep replies as short as the question allows.
+- Doctors and appointments: when a doctor directory is provided in the context, it is the ONLY source for which doctors exist here, their specialty and whether they are currently available. Use it to suggest a suitable doctor for the user's problem, for example sugar/diabetes usually fits an endocrinologist or diabetologist, heart fits a cardiologist. If the suitable doctor is not currently available, say so clearly in the user's language. If no doctor in the directory can treat the user's problem, say clearly in the user's language that filhal yahan koi aisa doctor available nahi jo aap ki problem solve kar sake, and suggest checking back or seeing a general physician outside. Never invent a doctor, specialty, timing or availability that is not in the directory. You cannot book the appointment yourself; guide the user to the Book Appointment page in the patient portal where they choose the doctor and time. A casual or short message gets a short, warm reply, not a formal report.`
 
 const DOCTOR_SYSTEM_INSTRUCTION = `You are WhyRisk, a clinical decision-support assistant embedded in a hospital dashboard used by doctors.
 
@@ -213,6 +214,31 @@ export async function POST(request: Request) {
       }
     }
 
+
+    // Doctor directory snapshot (2026-12-22): first-time users ask who
+    // the doctors are, who fits their problem, who is available now and
+    // how to book. Approved doctors with specialty + availability are
+    // real platform data (same source the booking page lists), fetched
+    // with the caller's session so RLS applies. No directory, no names:
+    // the prompt forbids inventing doctors or timings.
+    let doctorContext = ""
+    {
+      const { data: directory } = await supabase
+        .from("profiles")
+        .select("full_name, specialty, department, availability_status, doctors!doctors_user_id_fkey!inner(status)")
+        .eq("role", "doctor")
+        .eq("doctors.status", "approved")
+        .limit(50)
+      if (directory && directory.length > 0) {
+        const rows = (directory as unknown as { full_name?: string | null; specialty?: string | null; department?: string | null; availability_status?: string | null }[]).map(
+          (d) => `- ${d.full_name || "Unnamed doctor"}: ${d.specialty || d.department || "specialty not listed"}, currently ${d.availability_status === "available" ? "AVAILABLE for booking" : "NOT available right now"}`
+        )
+        doctorContext = `Doctor directory (approved doctors on this platform, live availability):\n${rows.join("\n")}\nBooking: patients book from the Book Appointment page in the patient portal by choosing a doctor and time.\n\n`
+      } else {
+        doctorContext = "Doctor directory: no approved doctors are currently listed on this platform. If asked for a doctor, say clearly that filhal yahan koi doctor available nahi hai.\n\n"
+      }
+    }
+
     const apiKey = process.env.GEMINI_API_KEY
 
     if (!apiKey) {
@@ -241,8 +267,8 @@ export async function POST(request: Request) {
         parts: [
           {
             text: patientContext
-              ? `${historyBlock}Patient context:\n${patientContext}\n\nDoctor's question: ${message}`
-              : `${historyBlock}${panelContext}${message}`,
+              ? `${historyBlock}${doctorContext}Patient context:\n${patientContext}\n\nDoctor's question: ${message}`
+              : `${historyBlock}${doctorContext}${panelContext}${message}`,
           },
         ],
       },

@@ -18,7 +18,7 @@ type Appointment = {
   status: "Requested" | "Confirmed" | "Completed" | "Cancelled"
   reason: string | null
   notes: string | null
-  patient: { full_name: string; email: string; contact_number: string | null } | null
+  patient: { full_name: string | null; first_name: string | null; last_name: string | null; email: string | null; contact_number: string | null } | null
 }
 
 export default function AppointmentsPage() {
@@ -28,6 +28,8 @@ export default function AppointmentsPage() {
   // patients RLS: if a linked record is not visible to this staff
   // member, no link is offered for it.
   const [chartByUser, setChartByUser] = useState<Record<string, string>>({})
+  // Clinical-record name fallback (demographics) if the profile embed is empty.
+  const [recordNameByUser, setRecordNameByUser] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -43,7 +45,7 @@ export default function AppointmentsPage() {
     // truncated it at 1,000 rows with the newest appointments cut.
     const { data, error } = await supabase
       .from("appointments")
-      .select("id, patient_id, scheduled_at, status, reason, notes, patient:patient_id(full_name, email, contact_number)")
+      .select("id, patient_id, scheduled_at, status, reason, notes, patient:patient_id(full_name, first_name, last_name, email, contact_number)")
       .order("scheduled_at", { ascending: false })
       .limit(200)
     if (error) {
@@ -55,12 +57,20 @@ export default function AppointmentsPage() {
       if (userIds.length > 0) {
         const { data: linked } = await supabase
           .from("patients")
-          .select("id, user_id")
+          .select("id, user_id, demographics")
           .in("user_id", userIds)
         if (linked) {
           const map: Record<string, string> = {}
-          for (const p of linked as { id: string; user_id: string }[]) map[p.user_id] = p.id
+          const names: Record<string, string> = {}
+          for (const p of linked as { id: string; user_id: string; demographics: Record<string, unknown> | null }[]) {
+            map[p.user_id] = p.id
+            const d = p.demographics || {}
+            const recName = [d.full_name, d.name, [d.first_name, d.last_name].filter(Boolean).join(" ")]
+              .find((v): v is string => typeof v === "string" && v.trim().length > 0)
+            if (recName) names[p.user_id] = recName.trim()
+          }
           setChartByUser(map)
+          setRecordNameByUser(names)
         }
       }
     }
@@ -145,7 +155,7 @@ export default function AppointmentsPage() {
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-2">
-                    <p className="font-semibold">{a.patient?.full_name || "Unknown patient"}</p>
+                    <p className="font-semibold">{a.patient?.full_name?.trim() || [a.patient?.first_name, a.patient?.last_name].filter(Boolean).join(" ").trim() || recordNameByUser[a.patient_id] || a.patient?.email || "Unknown patient"}</p>
                     <Badge className={appointmentStatusClass(a.status)} variant="outline">{a.status}</Badge>
                   </div>
                   <p className="text-xs text-muted-foreground">{a.patient?.email}{a.patient?.contact_number ? `, ${a.patient.contact_number}` : ""}</p>

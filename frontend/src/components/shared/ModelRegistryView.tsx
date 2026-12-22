@@ -137,7 +137,7 @@ export function ModelRegistryView({ models, liveStatus, loadError }: {
                   note, "Accuracy" reads as real-world field accuracy. */}
               {liveStatus.metrics && (
                 <p className="text-xs text-muted-foreground">
-                  Held-out test metrics, measured on the balanced (50/50) BRFSS 2015 test split ,
+                  Held-out test metrics, measured on the balanced (50/50) BRFSS 2015 test split,
                   not field accuracy on a real-world population.
                 </p>
               )}

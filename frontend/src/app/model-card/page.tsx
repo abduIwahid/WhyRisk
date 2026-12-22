@@ -46,7 +46,7 @@ export default function ModelCardPage() {
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-center leading-relaxed text-muted-foreground">
           This page states exactly what WhyRisk&apos;s model is, what data it was trained and measured on, and
-          what it does not do. Figures here come from the project documentation and the held-out evaluation ,
+          what it does not do. Figures here come from the project documentation and the held-out evaluation,
           nothing on this page is estimated or rounded up.
         </p>
 

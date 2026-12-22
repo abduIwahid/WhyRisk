@@ -15,8 +15,10 @@ interface LiveStatus {
     currentPsi: number | null
     driftDetected: boolean
     threshold: number | null
-    /** The ML service's own reason when no baseline could be computed —
-     *  shown verbatim, never paraphrased (QA Round 2, R2-DS-10). */
+    /** The ML service's own reason when no baseline could be computed.
+     *  Kept in the payload for debugging but not shown: it is a raw
+     *  backend string, and the public card states the outcome in
+     *  plain language instead (audit 22 Dec). */
     reason: string | null
   } | null
 }
@@ -91,7 +93,7 @@ export function ModelCardLiveStatus() {
                   {!live.drift
                     ? "Status unavailable"
                     : !live.drift.available
-                      ? (live.drift.reason ?? "Baseline unavailable")
+                      ? "Not available yet"
                       : live.drift.currentPsi == null
                         ? "—"
                         : `${live.drift.currentPsi.toFixed(3)}${live.drift.threshold != null ? ` (threshold ${live.drift.threshold.toFixed(2)})` : ""} — ${live.drift.driftDetected ? "drift detected" : "no drift detected"}`}

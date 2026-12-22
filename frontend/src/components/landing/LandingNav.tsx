@@ -27,6 +27,15 @@ export function LandingNav() {
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [open])
+
+  useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20)
     onScroll()
     window.addEventListener("scroll", onScroll, { passive: true })
@@ -105,6 +114,7 @@ export function LandingNav() {
             onClick={() => setOpen(!open)}
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
+            aria-controls="landing-mobile-menu"
             className="flex h-11 w-11 items-center justify-center text-foreground lg:hidden"
           >
             {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -113,7 +123,7 @@ export function LandingNav() {
       </div>
 
       {open && (
-        <div className="absolute inset-x-0 top-full border-b border-border bg-background p-4 shadow-lg lg:hidden">
+        <div id="landing-mobile-menu" className="absolute inset-x-0 top-full border-b border-border bg-background p-4 shadow-lg lg:hidden">
           <nav className="flex flex-col gap-1" aria-label="Landing mobile">
             {LINKS.map((l) =>
               l.href.startsWith("#") ? (

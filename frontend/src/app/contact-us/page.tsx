@@ -56,7 +56,7 @@ export default function PublicContactPage() {
               Write to{" "}
               <a href="mailto:contact@abdulwahid.me" className="font-medium text-brand-text hover:underline">
                 contact@abdulwahid.me
-              </a>{" "}
+              </a>
               , the same inbox this form delivers to.
             </p>
           </div>

@@ -90,6 +90,18 @@ export default function RootLayout({
   return (
     <html lang="en" className={cn("font-sans", quicksand.variable, quicksandDisplay.variable, quicksandMono.variable)}>
       <body className="antialiased">
+        {/* Deploy-skew guard (audit 22 Dec): a page open across a deploy
+            can request JS chunks that no longer exist (ChunkLoadError)
+            and render without its form. This inline script is in the
+            SSR HTML, so it runs even when the app chunks themselves
+            fail to load. On a chunk error it reloads once; a
+            sessionStorage timestamp blocks reload loops while still
+            allowing recovery from a later deploy in the same session. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){function isChunk(e){var m=String((e&&(e.message||e.reason&&e.reason.message||e.reason))||"");var n=String((e&&(e.name||e.reason&&e.reason.name))||"");return n==="ChunkLoadError"||/Loading chunk [\\w-]+ failed|ChunkLoadError|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(m)}function recover(e){if(!isChunk(e))return;try{var k="whyrisk-chunk-reload";var last=Number(sessionStorage.getItem(k)||0);if(Date.now()-last<60000)return;sessionStorage.setItem(k,String(Date.now()))}catch(_){return}window.location.reload()}window.addEventListener("error",recover,true);window.addEventListener("unhandledrejection",recover)})();`,
+          }}
+        />
         <MotionProvider>{children}</MotionProvider>
         <FloatingAssistant />
       </body>

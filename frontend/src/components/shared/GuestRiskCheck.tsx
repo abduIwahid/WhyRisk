@@ -79,7 +79,7 @@ function YesNoToggle({
   onChange: (v: YesNo) => void
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-2">
+    <div className="flex items-center justify-between gap-3 py-1.5">
       <span className="text-sm leading-snug text-foreground/85">{label}</span>
       <span className="flex shrink-0 overflow-hidden rounded-none border border-border" role="group" aria-label={label}>
         {([1, 0] as YesNo[]).map((v) => (
@@ -88,7 +88,7 @@ function YesNoToggle({
             type="button"
             aria-pressed={value === v}
             onClick={() => onChange(v)}
-            className={`px-3.5 py-1.5 text-xs font-bold transition ${
+            className={`min-h-11 min-w-11 px-4 text-xs font-bold transition ${
               value === v ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:bg-secondary"
             }`}
           >
@@ -101,7 +101,7 @@ function YesNoToggle({
 }
 
 const inputClass =
-  "h-11 w-full rounded-none border border-input bg-background px-3.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/25"
+  "h-11 w-full rounded-none border border-input bg-background px-3.5 text-base outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/25"
 
 /**
  * Step marker for one question group: a Lucide icon in a tile (the
@@ -127,6 +127,15 @@ function StepHeading({
   )
 }
 
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null
+  return (
+    <p id={id} className="text-xs font-medium text-destructive-text">
+      {message}
+    </p>
+  )
+}
+
 export function GuestRiskCheck() {
   const reduceMotion = useReducedMotion()
   const [age, setAge] = useState("")
@@ -146,6 +155,18 @@ export function GuestRiskCheck() {
 
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">("idle")
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  // Per-field validation errors (audit 22 Dec): an empty submit used to
+  // rely on native browser validation, which showed no message text and
+  // no aria wiring. The form is noValidate now; these render inline
+  // under each field and are linked via aria-describedby/aria-invalid.
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const clearFieldError = (key: string) =>
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev
+      const next = { ...prev }
+      delete next[key]
+      return next
+    })
   const [result, setResult] = useState<{ probability: number; severity: string } | null>(null)
 
   const bmi = useMemo(() => {
@@ -165,25 +186,39 @@ export function GuestRiskCheck() {
     setErrorMessage(null)
 
     const ageYears = Number(age)
-    if (!ageYears || ageYears < 18 || ageYears > 100) {
-      setStatus("error")
-      setErrorMessage("Please enter an age between 18 and 100, the model was trained on adults.")
-      return
-    }
     const h = Number(heightCm)
     const w = Number(weightKg)
-    if (!h || h < 100 || h > 230 || !w || w < 25 || w > 350 || bmi === null || bmi < 10 || bmi > 80) {
-      setStatus("error")
-      setErrorMessage("Please check the height and weight, together they give a BMI the model can use (10–80).")
-      return
-    }
     const ment = Number(mentHlth)
     const phys = Number(physHlth)
-    if (!Number.isFinite(ment) || ment < 0 || ment > 30 || !Number.isFinite(phys) || phys < 0 || phys > 30) {
+    const errors: Record<string, string> = {}
+    if (!ageYears || ageYears < 18 || ageYears > 100) {
+      errors.age = "Enter an age between 18 and 100, the model was trained on adults."
+    }
+    if (!h || h < 100 || h > 230) {
+      errors.height = "Enter a height between 100 and 230 cm."
+    }
+    if (!w || w < 25 || w > 350) {
+      errors.weight = "Enter a weight between 25 and 350 kg."
+    }
+    if (!errors.height && !errors.weight && (bmi === null || bmi < 10 || bmi > 80)) {
+      errors.weight = "Height and weight together give a BMI outside the range the model can use (10–80), please check both."
+    }
+    if (!Number.isFinite(ment) || ment < 0 || ment > 30) {
+      errors.ment = "Enter a number of days between 0 and 30."
+    }
+    if (!Number.isFinite(phys) || phys < 0 || phys > 30) {
+      errors.phys = "Enter a number of days between 0 and 30."
+    }
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors)
       setStatus("error")
-      setErrorMessage("The two 'days' questions take a number between 0 and 30.")
+      setErrorMessage("Please fix the highlighted fields, then try again.")
+      const firstId = errors.age ? "grc-age" : errors.height ? "grc-height" : errors.weight ? "grc-weight" : errors.ment ? "grc-ment" : "grc-phys"
+      document.getElementById(firstId)?.focus()
       return
     }
+    setFieldErrors({})
+    if (bmi === null) return // unreachable: covered by the height/weight errors above
 
     setStatus("sending")
     try {
@@ -286,14 +321,15 @@ export function GuestRiskCheck() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-none border border-border bg-card p-[22px] shadow-premium">
+    <form onSubmit={handleSubmit} noValidate className="rounded-none border border-border bg-card p-[22px] shadow-premium">
       <div className="grid gap-x-8 gap-y-8 lg:grid-cols-2 lg:gap-y-0">
         <div>
           <StepHeading icon={User} title="About you" />
           <div className="mt-3 grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <label htmlFor="grc-age" className="text-sm font-medium">Age (years)</label>
-              <input id="grc-age" type="number" min={18} max={100} className={inputClass} value={age} onChange={(e) => setAge(e.target.value)} placeholder="e.g. 47" required />
+              <input id="grc-age" type="number" min={18} max={100} className={inputClass} value={age} onChange={(e) => { setAge(e.target.value); clearFieldError("age") }} placeholder="e.g. 47" required aria-invalid={fieldErrors.age ? true : undefined} aria-describedby={fieldErrors.age ? "grc-age-error" : undefined} />
+              <FieldError id="grc-age-error" message={fieldErrors.age} />
             </div>
             <div className="space-y-1.5">
               <span className="text-sm font-medium">Sex</span>
@@ -313,11 +349,13 @@ export function GuestRiskCheck() {
             </div>
             <div className="space-y-1.5">
               <label htmlFor="grc-height" className="text-sm font-medium">Height (cm)</label>
-              <input id="grc-height" type="number" min={100} max={230} className={inputClass} value={heightCm} onChange={(e) => setHeightCm(e.target.value)} placeholder="e.g. 170" required />
+              <input id="grc-height" type="number" min={100} max={230} className={inputClass} value={heightCm} onChange={(e) => { setHeightCm(e.target.value); clearFieldError("height") }} placeholder="e.g. 170" required aria-invalid={fieldErrors.height ? true : undefined} aria-describedby={fieldErrors.height ? "grc-height-error" : undefined} />
+              <FieldError id="grc-height-error" message={fieldErrors.height} />
             </div>
             <div className="space-y-1.5">
               <label htmlFor="grc-weight" className="text-sm font-medium">Weight (kg)</label>
-              <input id="grc-weight" type="number" min={25} max={350} className={inputClass} value={weightKg} onChange={(e) => setWeightKg(e.target.value)} placeholder="e.g. 78" required />
+              <input id="grc-weight" type="number" min={25} max={350} className={inputClass} value={weightKg} onChange={(e) => { setWeightKg(e.target.value); clearFieldError("weight") }} placeholder="e.g. 78" required aria-invalid={fieldErrors.weight ? true : undefined} aria-describedby={fieldErrors.weight ? "grc-weight-error" : undefined} />
+              <FieldError id="grc-weight-error" message={fieldErrors.weight} />
             </div>
           </div>
           <p className="mt-2 text-xs text-muted-foreground" aria-live="polite">
@@ -360,11 +398,13 @@ export function GuestRiskCheck() {
             </div>
             <div className="space-y-1.5">
               <label htmlFor="grc-ment" className="text-sm font-medium">Poor mental-health days (past 30)</label>
-              <input id="grc-ment" type="number" min={0} max={30} className={inputClass} value={mentHlth} onChange={(e) => setMentHlth(e.target.value)} />
+              <input id="grc-ment" type="number" min={0} max={30} className={inputClass} value={mentHlth} onChange={(e) => { setMentHlth(e.target.value); clearFieldError("ment") }} aria-invalid={fieldErrors.ment ? true : undefined} aria-describedby={fieldErrors.ment ? "grc-ment-error" : undefined} />
+              <FieldError id="grc-ment-error" message={fieldErrors.ment} />
             </div>
             <div className="space-y-1.5">
               <label htmlFor="grc-phys" className="text-sm font-medium">Poor physical-health days (past 30)</label>
-              <input id="grc-phys" type="number" min={0} max={30} className={inputClass} value={physHlth} onChange={(e) => setPhysHlth(e.target.value)} />
+              <input id="grc-phys" type="number" min={0} max={30} className={inputClass} value={physHlth} onChange={(e) => { setPhysHlth(e.target.value); clearFieldError("phys") }} aria-invalid={fieldErrors.phys ? true : undefined} aria-describedby={fieldErrors.phys ? "grc-phys-error" : undefined} />
+              <FieldError id="grc-phys-error" message={fieldErrors.phys} />
             </div>
             <div className="space-y-1.5 col-span-2">
               <label htmlFor="grc-income" className="text-sm font-medium">Household income (the survey band the model was trained with)</label>

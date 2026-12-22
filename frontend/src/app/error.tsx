@@ -17,6 +17,21 @@ export default function AppError({
   // server log line.
   useEffect(() => {
     console.error("Application error:", error)
+    // Deploy skew: a stale page requesting a chunk that no longer
+    // exists recovers with one reload (same guard as the layout's
+    // inline script, so the two paths cannot loop against each other).
+    if (error.name === "ChunkLoadError" || /Loading chunk [\w-]+ failed/.test(error.message)) {
+      try {
+        const key = "whyrisk-chunk-reload"
+        const last = Number(sessionStorage.getItem(key) || 0)
+        if (Date.now() - last >= 60000) {
+          sessionStorage.setItem(key, String(Date.now()))
+          window.location.reload()
+        }
+      } catch {
+        // Storage unavailable: leave the manual retry UI in place.
+      }
+    }
   }, [error])
 
   return (

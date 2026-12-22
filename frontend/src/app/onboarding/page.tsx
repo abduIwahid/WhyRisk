@@ -180,7 +180,7 @@ export default function OnboardingPage() {
                   The hospital list could not be loaded.{" "}
                   <button type="button" className="underline" onClick={() => void loadHospitals()}>
                     Try again
-                  </button>{" "}
+                  </button>
                   , or continue without choosing; you can book with any doctor.
                 </p>
               )}

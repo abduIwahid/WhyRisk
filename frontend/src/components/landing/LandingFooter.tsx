@@ -22,7 +22,7 @@ function ColTitle({ children }: { children: string }) {
 }
 
 function FootLink({ href, children }: { href: string; children: string }) {
-  const cls = "link-grow mb-5 block w-fit text-sm text-white/85 transition-colors hover:text-white"
+  const cls = "link-grow mb-1 flex min-h-11 w-fit items-center text-sm text-white/85 transition-colors hover:text-white"
   return href.startsWith("#") || href.startsWith("/#") ? (
     <a href={href} className={cls}>
       {children}

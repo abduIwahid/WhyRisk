@@ -26,7 +26,13 @@ export default function BookAppointmentPage() {
   const [loadError, setLoadError] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState(false)
+  const [confirmation, setConfirmation] = useState<{
+    doctorName: string
+    specialty: string | null
+    when: Date
+    status: string
+    emailState: "sending" | "sent" | "not-sent"
+  } | null>(null)
   const supabase = createClient()
   const router = useRouter()
 
@@ -156,18 +162,31 @@ export default function BookAppointmentPage() {
         setError("Your appointment could not be booked. Please check the details and try again, if it keeps failing, the doctor may no longer be available.")
         return
       }
-      // Fire-and-forget confirmation email. The notify route skips
-      // sending when email is not configured, and an email failure never
-      // affects the booking — so this is never awaited.
-      if (inserted?.id) {
-        fetch("/api/appointments/notify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ appointmentId: inserted.id, kind: "confirmation" }),
-        }).catch(() => {})
-      }
+      // Confirmation popup shows immediately; the confirmation email is
+      // requested alongside and its honest status fills into the popup.
+      // Email failure never affects the booking itself.
+      const bookedDoctor = doctors.find((d) => d.id === doctorId)
+      setConfirmation({
+        doctorName: bookedDoctor ? doctorDisplayName(bookedDoctor.full_name) : "your doctor",
+        specialty: bookedDoctor?.specialty ?? null,
+        when,
+        status: "Requested",
+        emailState: inserted?.id ? "sending" : "not-sent",
+      })
       setSuccess(true)
-      setTimeout(() => router.push("/patient/appointments"), 1200)
+      if (inserted?.id) {
+        try {
+          const res = await fetch("/api/appointments/notify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ appointmentId: inserted.id, kind: "confirmation" }),
+          })
+          const body = (await res.json().catch(() => null)) as { sent?: boolean } | null
+          setConfirmation((c) => (c ? { ...c, emailState: body?.sent ? "sent" : "not-sent" } : c))
+        } catch {
+          setConfirmation((c) => (c ? { ...c, emailState: "not-sent" } : c))
+        }
+      }
     } finally {
       setSubmitting(false)
     }
@@ -250,13 +269,31 @@ export default function BookAppointmentPage() {
         </SlideIn>
 
         {error && <div role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive-text">{error}</div>}
-        {success && <div role="status" className="rounded-xl border border-[#1E7A46]/30 bg-[#E2F0E6] px-4 py-3 text-sm text-[#1E7A46]">Appointment requested! Redirecting…</div>}
+
 
         <Button type="submit" className="w-full" disabled={submitting || doctors.length === 0}>
           {submitting ? "Booking…" : "Request Appointment"}
         </Button>
       </form>
       </SlideIn>
+
+      {confirmation && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="booking-confirmation-title">
+          <div className="w-full max-w-md rounded-xl border bg-card p-6 shadow-card">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#E2F0E6] text-2xl text-[#1E7A46]" aria-hidden="true">✓</div>
+            <h2 id="booking-confirmation-title" className="text-center text-xl font-bold tracking-tight">Appointment booked</h2>
+            <dl className="mt-5 space-y-3 text-sm">
+              <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Doctor</dt><dd className="text-right font-medium">{confirmation.doctorName}{confirmation.specialty ? ` — ${confirmation.specialty}` : ""}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Date &amp; time</dt><dd className="text-right font-medium">{confirmation.when.toLocaleString("en-US", { dateStyle: "full", timeStyle: "short" })}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Status</dt><dd className="text-right font-medium">{confirmation.status}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Confirmation email</dt><dd className="text-right font-medium">{confirmation.emailState === "sending" ? "Sending…" : confirmation.emailState === "sent" ? "Sent to your email" : "Could not be sent"}</dd></div>
+            </dl>
+            <p className="mt-4 text-center text-xs text-muted-foreground">Your appointment is saved. You can view or cancel it from your appointments.</p>
+            <Button type="button" className="mt-6 w-full" onClick={() => router.push("/patient/appointments")}>View my appointments</Button>
+            <Button type="button" variant="outline" className="mt-2 w-full" onClick={() => setConfirmation(null)}>Close</Button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

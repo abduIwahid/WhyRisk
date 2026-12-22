@@ -66,16 +66,11 @@ export function LandingHero() {
     return () => clearInterval(id)
   }, [])
 
-  // Live collage: every 3.4s each frame glides one slot forward, so the
-  // side pages take turns in the front-centre slot. Static (as before)
-  // for reduced-motion users.
+  // Collage fixed in place (Wadi, 22 Dec 2026): frames stay in the
+  // screenshot position — welcome front-centre, login/model-card fanned
+  // behind — no gliding between slots, it felt broken on phone.
   const reduceMotion = useReducedMotion()
-  const [fanStep, setFanStep] = useState(0)
-  useEffect(() => {
-    if (reduceMotion) return
-    const id = setInterval(() => setFanStep((s) => (s + 1) % SLOTS.length), 3400)
-    return () => clearInterval(id)
-  }, [reduceMotion])
+  const fanStep = 2
 
   // Hero entrance: one anime.js timeline choreographs badge -> headline
   // -> sub -> CTAs -> orbs (spring pop), the transitions flow Wadi asked
@@ -185,7 +180,7 @@ export function LandingHero() {
           </div>
         </div>
 
-        {/* Screenshot collage — frames glide between slots (live fan) */}
+        {/* Screenshot collage — frames fixed in their slots */}
         <motion.div
           className="pointer-events-none relative mx-auto mt-16 flex h-[340px] w-full max-w-6xl items-center justify-center sm:mt-20 sm:h-[480px] lg:h-[620px]"
           initial={false}
@@ -206,8 +201,6 @@ export function LandingHero() {
                   rotate: slot.rotate,
                   zIndex: slot.zIndex,
                 }}
-                transition={{ duration: 1.15, ease: [0.16, 1, 0.3, 1] }}
-                whileHover={{ scale: 1.05, zIndex: 50, transition: { duration: 0.4 } }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={f.img} alt={f.alt} width={1280} height={800} className="h-auto w-full object-cover" loading="lazy" />

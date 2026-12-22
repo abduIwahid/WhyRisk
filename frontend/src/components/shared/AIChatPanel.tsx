@@ -261,6 +261,7 @@ export function AIChatPanel({ patientId, compact }: AIChatPanelProps) {
   ])
   const [input, setInput] = useState("")
   const [isLoading, setIsLoading] = useState(false)
+  const [streamingId, setStreamingId] = useState<string | null>(null)
   const [isLoadingContext, setIsLoadingContext] = useState(false)
   const [contextStatus, setContextStatus] = useState<"idle" | "loading" | "loaded" | "error">("idle")
   // The selected patient's context and the model status are fetched
@@ -394,6 +395,7 @@ export function AIChatPanel({ patientId, compact }: AIChatPanelProps) {
               if (!chunk) continue
               if (!streamed) {
                 setIsLoading(false)
+                setStreamingId(streamId)
                 setMessages((prev) => [...prev, { id: streamId, role: "assistant", content: chunk }])
               } else {
                 setMessages((prev) => prev.map((m) => m.id === streamId ? { ...m, content: m.content + chunk } : m))
@@ -459,6 +461,7 @@ export function AIChatPanel({ patientId, compact }: AIChatPanelProps) {
       }])
     } finally {
       setIsLoading(false)
+      setStreamingId(null)
       // Return focus to the composer (QA Round 3, accessibility L6):
       // without this, keyboard focus falls to <body> after every send.
       requestAnimationFrame(() => inputRef.current?.focus())
@@ -514,7 +517,7 @@ export function AIChatPanel({ patientId, compact }: AIChatPanelProps) {
         {messages.map((msg) => (
           <div
             key={msg.id}
-            className={`flex gap-3 max-w-[88%] ${
+            className={`chat-msg-in flex gap-3 max-w-[88%] ${
               msg.role === "user" ? "ml-auto flex-row-reverse" : "mr-auto"
             }`}
           >
@@ -531,11 +534,14 @@ export function AIChatPanel({ patientId, compact }: AIChatPanelProps) {
               }`}
             >
               {msg.fallback && (
-                <span className="mb-2 inline-block rounded-full border border-[#D97706]/30 bg-[#FDF0DC] px-2 py-0.5 text-[11px] font-semibold text-[#A85008]">
+                <span className="chat-fallback-in mb-2 inline-block rounded-full border border-[#D97706]/30 bg-[#FDF0DC] px-2 py-0.5 text-[11px] font-semibold text-[#A85008]">
                   Built-in template response, the AI service is unavailable
                 </span>
               )}
               {renderContent(msg.content)}
+              {streamingId === msg.id && (
+                <span aria-label="Assistant is replying" role="status" className="chat-stream-cursor ml-1 inline-block h-4 w-[3px] translate-y-0.5 rounded-full bg-[#00A896]" />
+              )}
             </div>
           </div>
         ))}
@@ -544,9 +550,10 @@ export function AIChatPanel({ patientId, compact }: AIChatPanelProps) {
             <div className="flex-shrink-0 flex items-center justify-center h-8 w-8 rounded-full bg-secondary text-secondary-foreground">
               <Bot className="h-4 w-4" />
             </div>
-            <div className="px-4 py-3 rounded-xl bg-muted flex items-center gap-2">
-              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-              <span className="text-sm text-muted-foreground">Analyzing clinical data…</span>
+            <div role="status" aria-label="Assistant is typing" className="px-4 py-3.5 rounded-xl bg-muted flex items-center gap-1.5">
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="chat-typing-dot h-2 w-2 rounded-full bg-[#05668D]" style={{ animationDelay: `${i * 0.18}s` }} />
+              ))}
             </div>
           </div>
         )}

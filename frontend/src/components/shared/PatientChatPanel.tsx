@@ -5,7 +5,7 @@ import Link from "next/link"
 import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { Bot, Send, User, Loader2, CalendarPlus } from "lucide-react"
+import { Bot, Send, User, CalendarPlus } from "lucide-react"
 
 interface Message {
   id: string
@@ -102,6 +102,7 @@ export function PatientChatPanel({ compact }: { compact?: boolean } = {}) {
   ])
   const [input, setInput] = useState("")
   const [isLoading, setIsLoading] = useState(false)
+  const [streamingId, setStreamingId] = useState<string | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -152,6 +153,7 @@ export function PatientChatPanel({ compact }: { compact?: boolean } = {}) {
               if (!chunk) continue
               if (!streamed) {
                 setIsLoading(false)
+                setStreamingId(streamId)
                 setMessages((prev) => [...prev, { id: streamId, role: "assistant", content: chunk }])
               } else {
                 setMessages((prev) => prev.map((m) => m.id === streamId ? { ...m, content: m.content + chunk } : m))
@@ -185,6 +187,7 @@ export function PatientChatPanel({ compact }: { compact?: boolean } = {}) {
       }])
     } finally {
       setIsLoading(false)
+      setStreamingId(null)
     }
   }
 
@@ -211,17 +214,20 @@ export function PatientChatPanel({ compact }: { compact?: boolean } = {}) {
 
       <CardContent role="log" aria-live="polite" className="flex-1 overflow-y-auto p-4 space-y-4">
         {messages.map((msg) => (
-          <div key={msg.id} className={`flex gap-3 max-w-[88%] ${msg.role === "user" ? "ml-auto flex-row-reverse" : "mr-auto"}`}>
+          <div key={msg.id} className={`chat-msg-in flex gap-3 max-w-[88%] ${msg.role === "user" ? "ml-auto flex-row-reverse" : "mr-auto"}`}>
             <div className={`flex-shrink-0 flex items-center justify-center h-8 w-8 rounded-full ${msg.role === "user" ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}>
               {msg.role === "user" ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
             </div>
             <div className={`px-4 py-3 rounded-xl text-sm leading-relaxed ${msg.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
               {msg.fallback && (
-                <span className="mb-2 inline-block rounded-full border border-[#D97706]/30 bg-[#FDF0DC] px-2 py-0.5 text-[11px] font-semibold text-[#A85008]">
+                <span className="chat-fallback-in mb-2 inline-block rounded-full border border-[#D97706]/30 bg-[#FDF0DC] px-2 py-0.5 text-[11px] font-semibold text-[#A85008]">
                   Built-in template response, the AI service is unavailable
                 </span>
               )}
               {renderContent(msg.content)}
+              {streamingId === msg.id && (
+                <span aria-label="Assistant is replying" role="status" className="chat-stream-cursor ml-1 inline-block h-4 w-[3px] translate-y-0.5 rounded-full bg-[#00A896]" />
+              )}
             </div>
           </div>
         ))}
@@ -230,9 +236,10 @@ export function PatientChatPanel({ compact }: { compact?: boolean } = {}) {
             <div className="flex-shrink-0 flex items-center justify-center h-8 w-8 rounded-full bg-secondary text-secondary-foreground">
               <Bot className="h-4 w-4" />
             </div>
-            <div className="px-4 py-3 rounded-xl bg-muted flex items-center gap-2">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span className="text-sm text-muted-foreground">Thinking…</span>
+            <div role="status" aria-label="Assistant is typing" className="px-4 py-3.5 rounded-xl bg-muted flex items-center gap-1.5">
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="chat-typing-dot h-2 w-2 rounded-full bg-[#05668D]" style={{ animationDelay: `${i * 0.18}s` }} />
+              ))}
             </div>
           </div>
         )}

@@ -107,18 +107,14 @@ export function Section({
   dots = false,
   id,
   className = "",
-  overflowVisible = false,
 }: {
   children: ReactNode
   dots?: boolean
   id?: string
   className?: string
-  /* Sticky children (stacking cards) cannot stick inside an
-     overflow-hidden ancestor; opt in per section, default unchanged. */
-  overflowVisible?: boolean
 }) {
   return (
-    <section id={id} className={`relative ${overflowVisible ? "overflow-x-clip" : "overflow-hidden"} py-16 md:py-20 ${className}`}>
+    <section id={id} className={`relative overflow-hidden py-16 md:py-20 ${className}`}>
       {dots ? (
         <MouseDots />
       ) : null}

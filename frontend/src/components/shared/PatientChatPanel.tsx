@@ -48,12 +48,22 @@ const SYMPTOM_SPECIALIST_MAP: { keywords: string[]; specialist: string }[] = [
 
 const EMERGENCY_REPLY =
   "**This could be an emergency.** Please seek immediate medical attention or call your local emergency number right now, don't wait on a chat response.\n\nThis assistant does not replace professional medical advice."
+const EMERGENCY_REPLY_ROMAN =
+  "**Ye emergency ho sakti hai.** Baraye meharbani foran qareebi hospital jayein ya apna local emergency number milayein, chat ke jawab ka intezar na karein.\n\nYe assistant professional medical advice ki jagah nahi leta."
+const SELF_HARM_REPLY =
+  "**Please stay safe, you matter.** If you might act on thoughts of harming yourself, call your local emergency number or go to the nearest hospital emergency department right now, and tell a trusted person nearby so you are not alone.\n\nYou do not have to face this alone: please reach out to a trusted family member, friend, doctor, or a local crisis helpline in your country right away. This chat cannot provide crisis counselling."
+const SELF_HARM_REPLY_ROMAN =
+  "**Baraye meharbani apni hifazat karein, aap ahem hain.** Agar khud ko nuqsan pohchane ke khayalat par amal ka khatra hai to foran local emergency number milayein ya qareebi hospital ki emergency mein jayein, aur qareeb kisi bharose wale shakhs ko bata dein taake aap akelay na hon.\n\nAap ko ye akelay bardasht nahi karna: kisi bharose wale ghar wale, dost, doctor, ya apne mulk ki crisis helpline se foran rabta karein. Ye chat crisis counselling nahi de sakti."
 
 // Emergency screen (QA Round 3, ai-chat M5 / patient F8): whole-phrase
 // matching with a negation guard, wider than the old four substrings —
 // "breath" alone missed "can't breathe" phrasing variants in some
 // orders and fired on "no chest pain". Runs BEFORE the API call and
 // short-circuits it.
+const SELF_HARM_PATTERNS: RegExp[] = [
+  /suicid|kill myself|end my life|want to die|harm myself|hurt myself/,
+  /khudkushi|khud ko (mar|maar|nuqsan)|apni jaan (le|lena)|jaan lene|marna (chahta|chahti|chahte)|zinda (nahi|nhi) rehna|khud ko khatam/,
+]
 const EMERGENCY_PATTERNS: RegExp[] = [
   /chest (pain|tightness|pressure)/,
   /heart attack/,
@@ -62,29 +72,65 @@ const EMERGENCY_PATTERNS: RegExp[] = [
   /(severe|heavy|won'?t stop) bleeding|bleeding (heavily|a lot)/,
   /seizure|convulsion/,
   /unconscious|passed out|fainted and/,
-  /suicid|kill myself|end my life/,
   /overdose|took too many pills/,
   /severe allergic|throat (is )?(swelling|closing)|anaphyla/,
   /choking/,
+  // Roman Urdu (audit 2026-12-22 M5): the assistant invites Roman Urdu,
+  // so emergencies in Roman Urdu must escalate deterministically too.
+  /(seene|seena|seenay|chhati) (mein|main|me) (dard|jalan|bhari|dabao)|dil (ka|mein|main) (dora|dard)/,
+  /saans (nahi|nhi) (aa raha|aa rahi|a raha)|saans lene mein (mushkil|takleef|dushwari)|dam ghut/,
+  /behosh|hosh (nahi|nhi)|gir (gaya|gayi) (aur|hai)/,
+  /(bohat|bahut|zyada) khoon|khoon beh raha|khoon (ruk|band) nahi/,
+  /mirgi (ka)? dora|jhatke (aa|lag) rahe/,
+  /falij|munh (terha|tedha)|bol (nahi|nhi) (pa raha|pa rahi|sakta)|bazu (nahi|nhi) (uth|hil)/,
+  /(goliyan|goli|zehar|zahar) kha (li|liya|lein)|zyada goliyan/,
+  /gala (band|sooj)|gale mein soojan/,
 ]
 
-function detectEmergency(message: string): boolean {
+function isNegated(q: string, match: RegExpExecArray): boolean {
+  // Negation counts only inside the same clause (audit M5): bound the
+  // look-back at clause separators / contrast words, so "no fever but
+  // chest pain" still escalates, while "no chest pain" does not.
+  const rawBefore = q.slice(Math.max(0, match.index - 40), match.index)
+  const clauseBefore = rawBefore.split(/[,.;!?]|\b(but|lekin|magar|par)\b/).pop() || ""
+  if (/\b(no|not|don'?t|doesn'?t|never|without|nahi|nhi)\b[^.]*$/.test(clauseBefore)) return true
+  // Roman Urdu negation follows the symptom: "seene mein dard nahi hai".
+  // Skip when the pattern itself contains nahi (e.g. saans nahi aa raha).
+  if (!/nahi|nhi/.test(match[0])) {
+    const after = q.slice(match.index + match[0].length, match.index + match[0].length + 16)
+    if (/^\s*(nahi|nhi|no)\b/.test(after.split(/[,.;!?]/)[0])) return true
+  }
+  return false
+}
+
+function detectEmergencyKind(message: string): "self-harm" | "emergency" | null {
   const q = ` ${message.toLowerCase()} `
-  return EMERGENCY_PATTERNS.some((pattern) => {
-    const match = pattern.exec(q)
-    if (!match) return false
-    // Negation guard: "no chest pain", "not having a heart attack",
-    // "don't have difficulty breathing" must not trigger the alarm.
-    const before = q.slice(Math.max(0, match.index - 24), match.index)
-    return !/\b(no|not|don'?t|doesn'?t|never|without)\b[^.]*$/.test(before)
-  })
+  const hits = (patterns: RegExp[]) =>
+    patterns.some((pattern) => {
+      const global = new RegExp(pattern.source, "g")
+      let match: RegExpExecArray | null
+      while ((match = global.exec(q)) !== null) {
+        if (!isNegated(q, match)) return true
+      }
+      return false
+    })
+  if (hits(SELF_HARM_PATTERNS)) return "self-harm"
+  if (hits(EMERGENCY_PATTERNS)) return "emergency"
+  return null
+}
+
+function emergencyReply(message: string): string | null {
+  const kind = detectEmergencyKind(message)
+  if (!kind) return null
+  const roman = /\b(hai|hain|mujhe|mera|meri|nahi|nhi|dard|saans|khudkushi|chahta|chahti)\b/i.test(message)
+  if (kind === "self-harm") return roman ? SELF_HARM_REPLY_ROMAN : SELF_HARM_REPLY
+  return roman ? EMERGENCY_REPLY_ROMAN : EMERGENCY_REPLY
 }
 
 function generateLocalFallback(message: string): string {
   const q = message.toLowerCase()
-  if (detectEmergency(message)) {
-    return EMERGENCY_REPLY
-  }
+  const emergency = emergencyReply(message)
+  if (emergency) return emergency
   const romanUrdu = /\b(kia|kya|hai|hain|mujhe|mera|meri|batao|karun|kese|kaise|chahiye|aur|bhi|nahi|kis|kon)\b/.test(q)
   if (romanUrdu && /cancel|appointment/.test(q)) {
     return `Appointment cancel karne ke liye **My Appointments** mein jao aur us appointment par Cancel dabao. Option na mile to hospital reception se rabta karo. Nayi booking ke liye neeche **Book an Appointment** se doctor aur time choose kar lo.`
@@ -524,8 +570,9 @@ export function PatientChatPanel({ compact }: { compact?: boolean } = {}) {
       // Emergency wording short-circuits before any network call
       // (QA Round 3, ai-chat M5): the alert must not depend on the AI
       // service being up, slow, or in the mood to escalate.
-      if (detectEmergency(text)) {
-        setMessages((prev) => [...prev, { id: (Date.now() + 1).toString(), role: "assistant", content: EMERGENCY_REPLY }])
+      const emergency = emergencyReply(text)
+      if (emergency) {
+        setMessages((prev) => [...prev, { id: (Date.now() + 1).toString(), role: "assistant", content: emergency }])
         return
       }
       if (await handleFlowMessage(text)) return
@@ -539,7 +586,7 @@ export function PatientChatPanel({ compact }: { compact?: boolean } = {}) {
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          signal: AbortSignal.timeout(35_000),
+          signal: AbortSignal.timeout(60_000),
           body: JSON.stringify({ message: text, history: recentHistory, mode: "patient" }),
         })
         if (res.ok && res.body && (res.headers.get("content-type") || "").includes("text/plain")) {

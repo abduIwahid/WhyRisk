@@ -28,6 +28,9 @@ interface Message {
 
 interface AIChatPanelProps {
   patientId?: string | null
+  /** Only approved doctors may use patient context (audit M4). When
+   *  omitted the panel resolves the role itself, failing closed. */
+  canUsePatientContext?: boolean
   /** Overlay (floating button) mode: fill the overlay box instead
    *  of the full assistant-page height. */
   compact?: boolean
@@ -251,7 +254,7 @@ function generateLocalResponse(message: string, patientContext: string, modelSta
   return `**I'm the WhyRisk AI Assistant**, your clinical decision support assistant.\n\nI can answer questions about:\n• Patient risk summaries and clinical factors\n• Model performance and predictions\n• High-risk protocols and clinical guidance\n\nTo get patient-specific insights: **Select a patient from the dropdown above**, then ask about their risk, lab drivers, or request a discharge summary.\n\nWhat would you like to know?`
 }
 
-export function AIChatPanel({ patientId, compact }: AIChatPanelProps) {
+export function AIChatPanel({ patientId, compact, canUsePatientContext: canUseProp }: AIChatPanelProps) {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "welcome",
@@ -269,6 +272,8 @@ export function AIChatPanel({ patientId, compact }: AIChatPanelProps) {
   // message in the conversation — handleSend used to re-fetch both on
   // every send, adding two round trips of latency to each message.
   const [patientData, setPatientData] = useState<PatientRow | null>(null)
+  const [resolvedCanUse, setResolvedCanUse] = useState<boolean>(false)
+  const canUsePatientContext = canUseProp ?? resolvedCanUse
   const [modelStatus, setModelStatus] = useState<ModelStatusInfo | null>(null)
   // Generation counter for the patient-context fetch: rapid re-selection
   // (patient A slow, patient B fast) must never let A's late response
@@ -278,6 +283,17 @@ export function AIChatPanel({ patientId, compact }: AIChatPanelProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const supabase = createClient()
+  useEffect(() => {
+    if (canUseProp !== undefined) return
+    let cancelled = false
+    ;(async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+      const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single()
+      if (!cancelled) setResolvedCanUse(profile?.role === "doctor")
+    })().catch(() => {})
+    return () => { cancelled = true }
+  }, [canUseProp]) // eslint-disable-line
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
@@ -305,7 +321,7 @@ export function AIChatPanel({ patientId, compact }: AIChatPanelProps) {
   // Auto-load patient context when a patient is selected
   useEffect(() => {
     const generation = ++contextGeneration.current
-    if (!patientId) {
+    if (!patientId || !canUsePatientContext) {
       setContextStatus("idle")
       setPatientData(null)
       return
@@ -347,7 +363,7 @@ export function AIChatPanel({ patientId, compact }: AIChatPanelProps) {
       .finally(() => {
         if (contextGeneration.current === generation) setIsLoadingContext(false)
       })
-  }, [patientId]) // eslint-disable-line
+  }, [patientId, canUsePatientContext]) // eslint-disable-line
 
   const handleSend = async (text: string) => {
     if (!text.trim()) return
@@ -360,7 +376,7 @@ export function AIChatPanel({ patientId, compact }: AIChatPanelProps) {
     try {
       // Reuse the context loaded when the patient was selected and the
       // model status fetched at mount — no per-message refetching.
-      const patientContext = patientId ? buildPatientSummary(patientData) : ""
+      const patientContext = patientId && canUsePatientContext ? buildPatientSummary(patientData) : ""
 
       // Try the real AI (Gemini) first. History excludes the welcome /
       // context messages and any template-fallback replies (QA Round 3,
@@ -376,7 +392,7 @@ export function AIChatPanel({ patientId, compact }: AIChatPanelProps) {
         const aiRes = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          signal: AbortSignal.timeout(35_000),
+          signal: AbortSignal.timeout(60_000),
           body: JSON.stringify({ message: text, patientContext, history: recentHistory, mode: "doctor" }),
         })
         if (aiRes.ok && aiRes.body && (aiRes.headers.get("content-type") || "").includes("text/plain")) {
@@ -523,7 +539,9 @@ export function AIChatPanel({ patientId, compact }: AIChatPanelProps) {
           )}
         </div>
         <CardDescription>
-          {!patientId
+          {!canUsePatientContext
+            ? "Ask general questions about the platform. Patient-specific clinical answers are available to approved doctors."
+            : !patientId
             ? "Select a patient above for patient-specific answers, or ask general clinical questions."
             : contextStatus === "loaded"
               ? "Patient context loaded. Ask about risk, clinical drivers, or request a discharge summary."
@@ -585,7 +603,7 @@ export function AIChatPanel({ patientId, compact }: AIChatPanelProps) {
         <div ref={messagesEndRef} />
       </CardContent>
 
-      {patientId && (
+      {patientId && canUsePatientContext && (
         <div className="px-4 pb-2">
           <div className="flex flex-wrap gap-2 mb-1">
             {SUGGESTED_PROMPTS.map((prompt, i) => (
@@ -616,7 +634,7 @@ export function AIChatPanel({ patientId, compact }: AIChatPanelProps) {
             ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={patientId ? "Ask about this patient's risk, labs, or request a discharge summary…" : "Ask a general clinical question…"}
+            placeholder={patientId && canUsePatientContext ? "Ask about this patient's risk, labs, or request a discharge summary…" : "Ask a general question…"}
             disabled={isLoading || isLoadingContext}
             className="flex-1"
             aria-label="Message"
@@ -630,7 +648,7 @@ export function AIChatPanel({ patientId, compact }: AIChatPanelProps) {
           <span>AI-generated insights. Please verify with clinical judgment.</span>
         </div>
         <p className="w-full text-center text-xs text-muted-foreground">
-          When a patient is selected, their loaded context is sent to Google Gemini to generate answers. Verify all responses clinically before use.
+          Your messages are sent to Google Gemini to generate answers. Patient context is sent only when you select a patient, and a patient-panel summary only when your question asks about your panel or highest-risk patients. Verify all responses clinically before use.
         </p>
       </CardFooter>
     </Card>

@@ -44,6 +44,7 @@ export function FloatingAssistant() {
   const [open, setOpen] = useState(false)
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
   const [isPatient, setIsPatient] = useState(false)
+  const [isDoctor, setIsDoctor] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -58,7 +59,7 @@ export function FloatingAssistant() {
       // on every screen, not only inside /patient (Wadi, 2026-12-22).
       if (data.session?.user) {
         const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.session.user.id).single()
-        if (!cancelled) setIsPatient(profile?.role === "patient")
+        if (!cancelled) { setIsPatient(profile?.role === "patient"); setIsDoctor(profile?.role === "doctor") }
       }
     }).catch(() => {
       if (!cancelled) setSignedIn(false)
@@ -115,13 +116,13 @@ export function FloatingAssistant() {
           }}
         >
           {signedIn ? (
-            (isPatientArea || isPatient) ? <PatientChatPanel compact /> : <AIChatPanel compact />
+            (isPatientArea || isPatient) ? <PatientChatPanel compact /> : <AIChatPanel compact canUsePatientContext={isDoctor} />
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
               <Sparkles className="h-8 w-8 text-primary" />
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Sign in to talk to the WhyRisk AI Assistant. English ya Roman Urdu,
-                jis mein baat karo usi mein jawab milega.
+                Sign in to talk to the WhyRisk AI Assistant. Ask in English or
+                Roman Urdu and it replies in the same language.
               </p>
               <Link
                 href="/login"

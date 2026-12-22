@@ -24,6 +24,9 @@ export default function AssistantPage() {
   // Picker loading/error states (QA Round 3, states F-11): a failed
   // load used to present as an empty patient list.
   const [pickerLoading, setPickerLoading] = useState(true)
+  // Patient picker/context is doctor-only (audit M4): nurse, hospital
+  // admin and data scientist roles get the general assistant only.
+  const [isDoctor, setIsDoctor] = useState<boolean | null>(null)
   const [pickerError, setPickerError] = useState(false)
   const supabase = createClient()
 
@@ -35,6 +38,13 @@ export default function AssistantPage() {
 
   useEffect(() => {
     const fetchPatients = async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      const { data: profile } = user
+        ? await supabase.from("profiles").select("role").eq("id", user.id).single()
+        : { data: null }
+      const doctor = profile?.role === "doctor"
+      setIsDoctor(doctor)
+      if (!doctor) { setPickerLoading(false); return }
       setPickerLoading(true)
       setPickerError(false)
       try {
@@ -63,7 +73,7 @@ export default function AssistantPage() {
           <h1 className="text-2xl sm:text-3xl 2xl:text-4xl font-bold tracking-tight">AI Assistant</h1>
           <p className="text-muted-foreground">Conversational decision support grounded in patient data.</p>
         </div>
-        <div className="w-full sm:w-[320px]">
+        {isDoctor && (<div className="w-full sm:w-[320px]">
           <Select
             value={selectedPatientId || "general"}
             onValueChange={(val) => setSelectedPatientId(val === "general" ? null : val)}
@@ -104,10 +114,10 @@ export default function AssistantPage() {
               )}
             </SelectContent>
           </Select>
-        </div>
+        </div>)}
       </div>
 
-      <AIChatPanel patientId={selectedPatientId} key={selectedPatientId || 'general'} />
+      <AIChatPanel patientId={isDoctor ? selectedPatientId : null} canUsePatientContext={isDoctor === true} key={selectedPatientId || 'general'} />
     </div>
   )
 }

@@ -20,7 +20,7 @@ const GEMINI_MODELS = Array.from(
   )
 )
 const geminiUrl = (model: string) =>
-  `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
+  `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`
 
 
 // Conversation style shared by every role (2026-12-22): doctors and
@@ -324,21 +324,83 @@ export async function POST(request: Request) {
       )
     }
 
-    const data = await geminiResponse.json()
-    let reply =
-      data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text).join("") ||
-      "I couldn't generate a response for that. Could you rephrase your question?"
-
-    // The not-a-diagnosis caveat is appended server-side for
-    // patient-mode replies (QA Round 3, ai-chat #6): asking the model
-    // nicely was the only enforcement before, so it landed in
-    // whichever answers the model felt like adding it to.
-    if (isPatient && reply.length > 120 && !/medical advice/i.test(reply)) {
-      reply +=
-        "\n\nPlease note: I can't diagnose or replace professional medical advice, a doctor should confirm anything important."
+    // Stream the reply token-by-token (2026-12-22): viva/demo users
+    // judge speed by time-to-first-word, and a full generateContent
+    // round trip left the panel on a spinner for the whole answer.
+    // Gemini SSE chunks are re-emitted as plain text; errors before
+    // streaming starts keep the JSON {error, fallback} contract above.
+    const upstream = geminiResponse.body
+    if (!upstream) {
+      return NextResponse.json(
+        { error: "The AI assistant could not respond. Please try again.", fallback: true },
+        { status: 502 }
+      )
     }
-
-    return NextResponse.json({ reply })
+    const encoder = new TextEncoder()
+    const decoder = new TextDecoder()
+    let fullReply = ""
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        const reader = upstream.getReader()
+        let buffer = ""
+        try {
+          for (;;) {
+            const { done, value } = await reader.read()
+            if (done) break
+            buffer += decoder.decode(value, { stream: true })
+            const lines = buffer.split("\n")
+            buffer = lines.pop() ?? ""
+            for (const line of lines) {
+              if (!line.startsWith("data:")) continue
+              const payload = line.slice(5).trim()
+              if (!payload || payload === "[DONE]") continue
+              try {
+                const chunk = JSON.parse(payload)
+                const text =
+                  chunk?.candidates?.[0]?.content?.parts
+                    ?.map((part: { text?: string }) => part.text ?? "")
+                    .join("") ?? ""
+                if (text) {
+                  fullReply += text
+                  controller.enqueue(encoder.encode(text))
+                }
+              } catch {
+                // A malformed SSE chunk must not kill the reply.
+              }
+            }
+          }
+        } catch (streamError) {
+          console.error("[api/chat] Gemini stream interrupted:", streamError)
+          if (fullReply) {
+            controller.enqueue(
+              encoder.encode("\n\n(Connection interrupted, please ask again if the answer looks incomplete.)")
+            )
+          }
+        }
+        if (!fullReply) {
+          controller.enqueue(
+            encoder.encode("I couldn't generate a response for that. Could you rephrase your question?")
+          )
+        } else if (isPatient && fullReply.length > 120 && !/medical advice/i.test(fullReply)) {
+          // The not-a-diagnosis caveat is appended server-side for
+          // patient-mode replies (QA Round 3, ai-chat #6), streamed as
+          // the final chunk so enforcement survives streaming.
+          controller.enqueue(
+            encoder.encode(
+              "\n\nPlease note: I can't diagnose or replace professional medical advice, a doctor should confirm anything important."
+            )
+          )
+        }
+        controller.close()
+      },
+    })
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        "X-Accel-Buffering": "no",
+      },
+    })
   } catch (error: unknown) {
     console.error("[api/chat] Unexpected error:", error)
     return NextResponse.json(

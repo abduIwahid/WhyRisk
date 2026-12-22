@@ -126,9 +126,34 @@ export function PatientChatPanel() {
           signal: AbortSignal.timeout(35_000),
           body: JSON.stringify({ message: text, history: recentHistory, mode: "patient" }),
         })
-        if (res.ok) {
-          const data = await res.json()
-          reply = data.reply
+        if (res.ok && res.body && (res.headers.get("content-type") || "").includes("text/plain")) {
+          // Streaming reply: tokens render as they arrive; spinner
+          // stays until the first chunk. Partial + error note on a
+          // mid-stream failure, never a crash or a duplicate fallback.
+          const streamId = (Date.now() + 1).toString()
+          const reader = res.body.getReader()
+          const decoder = new TextDecoder()
+          let streamed = ""
+          try {
+            for (;;) {
+              const { done, value } = await reader.read()
+              if (done) break
+              const chunk = decoder.decode(value, { stream: true })
+              if (!chunk) continue
+              if (!streamed) {
+                setIsLoading(false)
+                setMessages((prev) => [...prev, { id: streamId, role: "assistant", content: chunk }])
+              } else {
+                setMessages((prev) => prev.map((m) => m.id === streamId ? { ...m, content: m.content + chunk } : m))
+              }
+              streamed += chunk
+            }
+          } catch {
+            if (streamed) {
+              setMessages((prev) => prev.map((m) => m.id === streamId ? { ...m, content: m.content + "\n\n(Connection interrupted, please ask again if the answer looks incomplete.)" } : m))
+            }
+          }
+          if (streamed) return
         }
       } catch {
         // fall through to local fallback

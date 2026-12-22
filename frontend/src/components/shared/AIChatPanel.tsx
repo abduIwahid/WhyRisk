@@ -348,10 +348,38 @@ export function AIChatPanel({ patientId }: AIChatPanelProps) {
           signal: AbortSignal.timeout(35_000),
           body: JSON.stringify({ message: text, patientContext, history: recentHistory, mode: "doctor" }),
         })
-        const data = await aiRes.json().catch(() => null)
-        if (aiRes.ok && data?.reply) {
-          reply = data.reply
-        } else if (aiRes.status === 401 || aiRes.status === 403) {
+        if (aiRes.ok && aiRes.body && (aiRes.headers.get("content-type") || "").includes("text/plain")) {
+          // Streaming reply (2026-12-22): render tokens as they arrive
+          // so first words appear in ~1s instead of after the full
+          // answer. Spinner stays until the first chunk lands.
+          const streamId = (Date.now() + 1).toString()
+          const reader = aiRes.body.getReader()
+          const decoder = new TextDecoder()
+          let streamed = ""
+          try {
+            for (;;) {
+              const { done, value } = await reader.read()
+              if (done) break
+              const chunk = decoder.decode(value, { stream: true })
+              if (!chunk) continue
+              if (!streamed) {
+                setIsLoading(false)
+                setMessages((prev) => [...prev, { id: streamId, role: "assistant", content: chunk }])
+              } else {
+                setMessages((prev) => prev.map((m) => m.id === streamId ? { ...m, content: m.content + chunk } : m))
+              }
+              streamed += chunk
+            }
+          } catch {
+            if (streamed) {
+              setMessages((prev) => prev.map((m) => m.id === streamId ? { ...m, content: m.content + "\n\n(Connection interrupted, please ask again if the answer looks incomplete.)" } : m))
+            }
+          }
+          if (streamed) return
+          // Empty stream: fall through to template fallback below.
+        }
+        const data = aiRes.ok ? null : await aiRes.json().catch(() => null)
+        if (aiRes.status === 401 || aiRes.status === 403) {
           // Authorization answers are NOT service failures (QA Round 3,
           // ai-chat High): falling back here handed an unapproved
           // doctor (or a signed-out session) patient-specific canned

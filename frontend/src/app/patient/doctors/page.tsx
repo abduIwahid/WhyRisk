@@ -7,7 +7,7 @@ import { PulseLoader } from "@/components/shared/PulseLoader"
 import { SlideIn } from "@/components/shared/SlideIn"
 import { availabilityInfo } from "@/lib/status"
 import { doctorDisplayName } from "@/lib/doctor-name"
-import { MapPin, Search, Stethoscope } from "lucide-react"
+import { MapPin, Search, Star, Stethoscope } from "lucide-react"
 
 interface Doctor {
   id: string
@@ -28,6 +28,7 @@ export default function PatientDoctorsPage() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [query, setQuery] = useState("")
+  const [ratings, setRatings] = useState<Record<string, { avg: number; count: number }>>({})
   const supabase = createClient()
 
   useEffect(() => {
@@ -66,6 +67,15 @@ export default function PatientDoctorsPage() {
           return av(a) - av(b) || a.full_name.localeCompare(b.full_name)
         })
         setDoctors(rows)
+        const { data: revs } = await supabase.from("doctor_reviews").select("doctor_id, rating")
+        if (revs) {
+          const map: Record<string, { sum: number; count: number }> = {}
+          for (const r of revs as { doctor_id: string; rating: number }[]) {
+            map[r.doctor_id] = map[r.doctor_id] || { sum: 0, count: 0 }
+            map[r.doctor_id].sum += r.rating; map[r.doctor_id].count += 1
+          }
+          setRatings(Object.fromEntries(Object.entries(map).map(([k, v]) => [k, { avg: v.sum / v.count, count: v.count }])))
+        }
       }
       setLoading(false)
     }
@@ -136,11 +146,17 @@ export default function PatientDoctorsPage() {
                     {initials(name)}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{name}</p>
+                    <Link href={`/patient/doctors/${doctor.id}`} className="truncate text-sm font-semibold hover:text-primary hover:underline">{name}</Link>
                     <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
                       <Stethoscope className="h-3 w-3 shrink-0" />
                       {doctor.specialty || doctor.department || "General"}
                     </p>
+                    {ratings[doctor.id] && (
+                      <p className="flex items-center gap-1 text-xs font-medium">
+                        <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                        {ratings[doctor.id].avg.toFixed(1)} ({ratings[doctor.id].count} reviews)
+                      </p>
+                    )}
                     {doctor.hospitals?.name && (
                       <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
                         <MapPin className="h-3 w-3 shrink-0" />
@@ -153,6 +169,7 @@ export default function PatientDoctorsPage() {
                   >
                     {info.label}
                   </span>
+                  <Link href={`/patient/doctors/${doctor.id}`} className="hidden min-h-11 shrink-0 items-center rounded-xl border px-3 text-sm font-semibold transition hover:bg-muted min-[520px]:inline-flex">Profile</Link>
                   {info.bookable ? (
                     <Link
                       href={`/patient/appointments/book?doctor=${doctor.id}`}

@@ -1,5 +1,6 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
+import Link from "next/link"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Search, UserCheck, RefreshCw } from "lucide-react"
@@ -433,7 +434,7 @@ export function UserManagementView({ profiles, hospitals, viewerRole, viewerId, 
                         </span>
                       </div>
                       <div>
-                        <p className="font-medium">{profile.full_name || "—"}</p>
+                        <Link href={`/admin/users/${profile.id}`} className="font-medium hover:text-primary hover:underline">{profile.full_name || "—"}</Link>
                         <p className="text-xs text-muted-foreground font-mono">{profile.id.slice(0, 8)}…</p>
                       </div>
                     </div>

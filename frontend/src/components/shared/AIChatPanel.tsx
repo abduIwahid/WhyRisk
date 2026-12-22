@@ -468,17 +468,42 @@ export function AIChatPanel({ patientId, compact }: AIChatPanelProps) {
     }
   }
 
-  // Render message content with basic markdown-like bold support
+  // Render organized replies: paragraphs, bullets, numbered steps,
+  // headings and **bold** (2026-12-22 formatting fix).
   const renderContent = (content: string) => {
-    return content.split('\n').map((line, i) => {
-      // Bold: **text**
-      const parts = line.split(/\*\*(.+?)\*\*/g)
+    const bold = (text: string) =>
+      text.split(/\*\*(.+?)\*\*/g).map((part, j) =>
+        j % 2 === 1 ? <strong key={j}>{part}</strong> : part
+      )
+    return content.split("\n").map((raw, i) => {
+      const line = raw.trim()
+      if (!line) return <span key={i} className="block h-2" />
+      const bullet = line.match(/^[-*•]\s+(.*)$/)
+      if (bullet)
+        return (
+          <span key={i} className="flex gap-2 pl-1">
+            <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-60" />
+            <span>{bold(bullet[1])}</span>
+          </span>
+        )
+      const numbered = line.match(/^(\d+)[.)]\s+(.*)$/)
+      if (numbered)
+        return (
+          <span key={i} className="flex gap-2 pl-1">
+            <span className="shrink-0 font-semibold">{numbered[1]}.</span>
+            <span>{bold(numbered[2])}</span>
+          </span>
+        )
+      const heading = line.match(/^#{1,3}\s+(.*)$/)
+      if (heading)
+        return (
+          <span key={i} className="mt-1 block font-semibold">
+            {bold(heading[1])}
+          </span>
+        )
       return (
-        <span key={i}>
-          {parts.map((part, j) =>
-            j % 2 === 1 ? <strong key={j}>{part}</strong> : part
-          )}
-          <br />
+        <span key={i} className="block">
+          {bold(line)}
         </span>
       )
     })

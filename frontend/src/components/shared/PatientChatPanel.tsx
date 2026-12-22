@@ -191,16 +191,45 @@ export function PatientChatPanel({ compact }: { compact?: boolean } = {}) {
     }
   }
 
-  const renderContent = (content: string) =>
-    content.split("\n").map((line, i) => {
-      const parts = line.split(/\*\*(.+?)\*\*/g)
+  // Organized replies: paragraphs, bullets, numbered steps, headings, **bold**.
+  const renderContent = (content: string) => {
+    const bold = (text: string) =>
+      text.split(/\*\*(.+?)\*\*/g).map((part, j) =>
+        j % 2 === 1 ? <strong key={j}>{part}</strong> : part
+      )
+    return content.split("\n").map((raw, i) => {
+      const line = raw.trim()
+      if (!line) return <span key={i} className="block h-2" />
+      const bullet = line.match(/^[-*•]\s+(.*)$/)
+      if (bullet)
+        return (
+          <span key={i} className="flex gap-2 pl-1">
+            <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-60" />
+            <span>{bold(bullet[1])}</span>
+          </span>
+        )
+      const numbered = line.match(/^(\d+)[.)]\s+(.*)$/)
+      if (numbered)
+        return (
+          <span key={i} className="flex gap-2 pl-1">
+            <span className="shrink-0 font-semibold">{numbered[1]}.</span>
+            <span>{bold(numbered[2])}</span>
+          </span>
+        )
+      const heading = line.match(/^#{1,3}\s+(.*)$/)
+      if (heading)
+        return (
+          <span key={i} className="mt-1 block font-semibold">
+            {bold(heading[1])}
+          </span>
+        )
       return (
-        <span key={i}>
-          {parts.map((part, j) => (j % 2 === 1 ? <strong key={j}>{part}</strong> : part))}
-          <br />
+        <span key={i} className="block">
+          {bold(line)}
         </span>
       )
     })
+  }
 
   return (
     <Card className={`flex flex-col border shadow-card ${compact ? "h-full min-h-0 border-0 shadow-none" : "h-[calc(100dvh-12rem)] min-h-[420px]"}`}>

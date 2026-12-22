@@ -11,12 +11,12 @@ import { readJsonBody } from "@/lib/read-json-body"
 const GEMINI_MODELS = Array.from(
   new Set(
     [
-      process.env.GEMINI_MODEL?.trim(),
       // Fastest first (2026-12-22 live test: 25-35s replies, 4/10
       // template fallbacks). flash-latest pool 503s and full flash
       // thinks long; flash-lite answers this chat's short questions
       // in seconds. Heavier models remain as outage fallbacks only.
       "gemini-2.5-flash-lite",
+      process.env.GEMINI_MODEL?.trim(),
       "gemini-2.5-flash",
       "gemini-flash-latest",
     ].filter((m): m is string => Boolean(m))
@@ -39,6 +39,21 @@ Conversation style, always follow:
 - Answer the actual question first, helpfully and directly. Only mention selecting a patient when the answer truly needs that specific patient's data, briefly, once, at the end. Never use "select a patient" as a substitute for answering a general question.
 - Keep replies as short as the question allows.
 - Doctors and appointments: when a doctor directory is provided in the context, it is the ONLY source for which doctors exist here, their specialty and whether they are currently available. Use it to suggest a suitable doctor for the user's problem, for example sugar/diabetes usually fits an endocrinologist or diabetologist, heart fits a cardiologist. If the suitable doctor is not currently available, say so clearly in the user's language. If no doctor in the directory can treat the user's problem, say clearly in the user's language that filhal yahan koi aisa doctor available nahi jo aap ki problem solve kar sake, and suggest checking back or seeing a general physician outside. Never invent a doctor, specialty, timing or availability that is not in the directory. You cannot book the appointment yourself; guide the user to the Book Appointment page in the patient portal where they choose the doctor and time. A casual or short message gets a short, warm reply, not a formal report.`
+
+
+// Per-message language detection (2026-12-22 round 2): history in
+// Roman Urdu biased replies even when the CURRENT message was English.
+// Detect the current message server-side and inject an explicit reply
+// language instruction as the last line, overriding history.
+const ROMAN_URDU_WORDS = new Set(["hai","hain","kya","kia","mujhe","mujhay","karo","kar","batao","bata","bhai","yar","yaar","nahi","nhi","mera","meri","mere","aap","tum","kon","kaun","kese","kaise","kyun","kyu","chahiye","sakta","sakti","sakte","wala","wali","walay","bhi","aur","abhi","filhal","theek","thik","acha","accha","shukriya","salam","assalam","walaikum","kahan","kab","kitna","kitni","bohat","bahut","zyada","kam","de","do","le","lo","gaya","gayi","raha","rahi","rahe","hoga","hogi","kr","rha","rhi","mn","mein","par","pe","se","ko","ka","ki","ke","ye","yeh","wo","woh","us","agar","toh","phir","lekin","magar","matlab","samjhao","dikhao","suggest","problem","sugar","patient","doctor"])
+function detectReplyLanguage(message: string): string {
+  if (/[\u0600-\u06FF]/.test(message)) return "Urdu script"
+  const words = message.toLowerCase().replace(/[^a-z\s]/g, " ").split(/\s+/).filter(Boolean)
+  // Exclude words common in English medical questions from scoring.
+  const neutral = new Set(["sugar","patient","doctor","problem","suggest"])
+  const hits = words.filter((w) => ROMAN_URDU_WORDS.has(w) && !neutral.has(w)).length
+  return hits >= 2 || (hits >= 1 && words.length <= 6) ? "Roman Urdu (Roman script only)" : "English"
+}
 
 const DOCTOR_SYSTEM_INSTRUCTION = `You are WhyRisk, a clinical decision-support assistant embedded in a hospital dashboard used by doctors.
 
@@ -75,8 +90,8 @@ Rules you must always follow:
 // rather than forwarded to the model at full size.
 const MAX_MESSAGE_CHARS = 2000
 const MAX_CONTEXT_CHARS = 8000
-const MAX_HISTORY_ITEMS = 6
-const MAX_HISTORY_ITEM_CHARS = 2000
+const MAX_HISTORY_ITEMS = 4
+const MAX_HISTORY_ITEM_CHARS = 600
 
 export async function POST(request: Request) {
   try {
@@ -197,23 +212,34 @@ export async function POST(request: Request) {
     // dashboard, so a compact name + latest-risk list rides along,
     // fetched with the caller's own session so RLS still applies.
     let panelContext = ""
+    // Directory query starts now so it runs in parallel with the panel
+    // query below instead of adding a serial DB round trip before the
+    // first token (2026-12-22 speed round).
+    const directoryPromise = supabase
+      .from("profiles")
+      .select("full_name, specialty, availability_status, doctors!doctors_user_id_fkey!inner(status)")
+      .eq("role", "doctor")
+      .eq("doctors.status", "approved")
+      .limit(30)
     if (isApprovedDoctor && !patientContext) {
       const { data: panel } = await supabase
         .from("patients")
         .select("demographics, predictions(probability, severity, created_at)")
         .limit(50)
       if (panel && panel.length > 0) {
-        const rows = (panel as unknown as { demographics?: Record<string, string> | null; predictions?: { probability?: number | null; severity?: string | null; created_at?: string }[] | null }[]).map((row: { demographics?: Record<string, string> | null; predictions?: { probability?: number | null; severity?: string | null; created_at?: string }[] | null }) => {
+        const scored = (panel as unknown as { demographics?: Record<string, string> | null; predictions?: { probability?: number | null; severity?: string | null; created_at?: string }[] | null }[]).map((row: { demographics?: Record<string, string> | null; predictions?: { probability?: number | null; severity?: string | null; created_at?: string }[] | null }) => {
           const d = row.demographics || {}
-          const name = `${d.first_name || d.firstName || ""} ${d.last_name || d.lastName || ""}`.trim() || d.full_name || "Unknown"
+          const name = d.name || d.full_name || `${d.first_name || d.firstName || ""} ${d.last_name || d.lastName || ""}`.trim() || "Unknown"
           const latest = [...(row.predictions || [])].sort(
             (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
           )[0]
-          return latest
-            ? `- ${name}: ${latest.severity || "unknown"} severity, ${(((latest.probability ?? 0) * 100)).toFixed(1)}% diabetes probability`
-            : `- ${name}: no risk prediction yet`
-        })
-        panelContext = `Patient panel (name and latest risk only, no detailed reports):\n${rows.join("\n")}\n\n`
+          return { name, severity: latest?.severity || null, prob: latest?.probability ?? null }
+        }).sort((a, b) => (b.prob ?? -1) - (a.prob ?? -1))
+        const rows = scored.slice(0, 15).map((r) =>
+          r.prob != null ? `- ${r.name}: ${r.severity || "unknown"}, ${(r.prob * 100).toFixed(1)}%` : `- ${r.name}: no prediction`
+        )
+        const top = scored[0]
+        panelContext = `Patient panel, highest risk first (name, severity, diabetes probability):\n${rows.join("\n")}\nHighest-risk patient: ${top ? `${top.name} (${top.severity || "unknown"}, ${top.prob != null ? (top.prob * 100).toFixed(1) + "%" : "no prediction"})` : "none"}. When asked who has the highest risk, NAME this patient.\n\n`
       }
     }
 
@@ -226,17 +252,12 @@ export async function POST(request: Request) {
     // the prompt forbids inventing doctors or timings.
     let doctorContext = ""
     {
-      const { data: directory } = await supabase
-        .from("profiles")
-        .select("full_name, specialty, department, availability_status, doctors!doctors_user_id_fkey!inner(status)")
-        .eq("role", "doctor")
-        .eq("doctors.status", "approved")
-        .limit(50)
+      const { data: directory } = await directoryPromise
       if (directory && directory.length > 0) {
         const rows = (directory as unknown as { full_name?: string | null; specialty?: string | null; department?: string | null; availability_status?: string | null }[]).map(
-          (d) => `- ${d.full_name || "Unnamed doctor"}: ${d.specialty || d.department || "specialty not listed"}, currently ${d.availability_status === "available" ? "AVAILABLE for booking" : "NOT available right now"}`
+          (d) => `${d.full_name || "Unnamed doctor"} (${d.specialty || "specialty not listed"}, ${d.availability_status === "available" ? "AVAILABLE" : "NOT available"})`
         )
-        doctorContext = `Doctor directory (approved doctors on this platform, live availability):\n${rows.join("\n")}\nBooking: patients book from the Book Appointment page in the patient portal by choosing a doctor and time.\n\n`
+        doctorContext = `Doctor directory (approved, live availability): ${rows.join("; ")}. Booking: Book Appointment page in patient portal, choose doctor and time.\n\n`
       } else {
         doctorContext = "Doctor directory: no approved doctors are currently listed on this platform. If asked for a doctor, say clearly that filhal yahan koi doctor available nahi hai.\n\n"
       }
@@ -269,9 +290,10 @@ export async function POST(request: Request) {
         role: "user",
         parts: [
           {
-            text: patientContext
+            text: (patientContext
               ? `${historyBlock}${doctorContext}Patient context:\n${patientContext}\n\nDoctor's question: ${message}`
-              : `${historyBlock}${doctorContext}${panelContext}${message}`,
+              : `${historyBlock}${doctorContext}${panelContext}${message}`) +
+              `\n\n[Reply language for THIS message: ${detectReplyLanguage(message)}. Ignore the language of earlier messages.]`,
           },
         ],
       },

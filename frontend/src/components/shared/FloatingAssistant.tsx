@@ -43,6 +43,7 @@ export function FloatingAssistant() {
   const pathname = usePathname() || "/"
   const [open, setOpen] = useState(false)
   const [signedIn, setSignedIn] = useState<boolean | null>(null)
+  const [isPatient, setIsPatient] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -50,8 +51,15 @@ export function FloatingAssistant() {
     // getSession reads the local cookie — no network round trip on
     // every page mount just to decide the overlay's sign-in prompt.
     // (The chat API still validates the user server-side.)
-    supabase.auth.getSession().then(({ data }) => {
-      if (!cancelled) setSignedIn(Boolean(data.session?.user))
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (cancelled) return
+      setSignedIn(Boolean(data.session?.user))
+      // Patient role gets the patient panel (with in-agent booking)
+      // on every screen, not only inside /patient (Wadi, 2026-12-22).
+      if (data.session?.user) {
+        const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.session.user.id).single()
+        if (!cancelled) setIsPatient(profile?.role === "patient")
+      }
     }).catch(() => {
       if (!cancelled) setSignedIn(false)
     })
@@ -107,7 +115,7 @@ export function FloatingAssistant() {
           }}
         >
           {signedIn ? (
-            isPatientArea ? <PatientChatPanel compact /> : <AIChatPanel compact />
+            (isPatientArea || isPatient) ? <PatientChatPanel compact /> : <AIChatPanel compact />
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
               <Sparkles className="h-8 w-8 text-primary" />

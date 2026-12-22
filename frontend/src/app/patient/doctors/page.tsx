@@ -15,6 +15,7 @@ interface Doctor {
   specialty: string | null
   department: string | null
   availability_status: string | null
+  avatar_url: string | null
   hospitals?: { name: string } | null
 }
 
@@ -38,7 +39,7 @@ export default function PatientDoctorsPage() {
       // doctors get a Book button.
       const first = await supabase
         .from("profiles")
-        .select("id, full_name, specialty, department, availability_status, hospitals(name), doctors!doctors_user_id_fkey!inner(status)")
+        .select("id, full_name, specialty, department, availability_status, avatar_url, hospitals(name), doctors!doctors_user_id_fkey!inner(status)")
         .eq("role", "doctor")
         .eq("doctors.status", "approved")
         .order("full_name")
@@ -49,7 +50,7 @@ export default function PatientDoctorsPage() {
         // rather than failing the whole page.
         const retry = await supabase
           .from("profiles")
-          .select("id, full_name, specialty, department, availability_status, doctors!doctors_user_id_fkey!inner(status)")
+          .select("id, full_name, specialty, department, availability_status, avatar_url, doctors!doctors_user_id_fkey!inner(status)")
           .eq("role", "doctor")
           .eq("doctors.status", "approved")
           .order("full_name")
@@ -139,12 +140,14 @@ export default function PatientDoctorsPage() {
               const name = doctorDisplayName(doctor.full_name) || "Doctor"
               return (
                 <li key={doctor.id} className="flex items-center gap-3 px-4 py-3">
-                  <div
-                    aria-hidden="true"
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
-                  >
-                    {initials(name)}
-                  </div>
+                  {doctor.avatar_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={doctor.avatar_url} alt={name} className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                  ) : (
+                    <div aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                      {initials(name)}
+                    </div>
+                  )}
                   <div className="min-w-0 flex-1">
                     <Link href={`/patient/doctors/${doctor.id}`} className="truncate text-sm font-semibold hover:text-primary hover:underline">{name}</Link>
                     <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">

@@ -18,6 +18,7 @@ interface DoctorProfile {
   availability_status: string | null
   bio: string | null
   consultation_fee: number | null
+  avatar_url: string | null
   services: string[] | null
   hospitals?: { name: string } | null
   doctors?: { specialization: string | null; experience: number | null; hospital: string | null; status: string }[] | null
@@ -59,7 +60,7 @@ export default function PatientDoctorProfilePage() {
   const load = async () => {
     const [{ data: doc }, { data: revs }, { data: auth }] = await Promise.all([
       supabase.from("profiles")
-        .select("id, full_name, specialty, department, availability_status, bio, consultation_fee, services, hospitals(name), doctors!doctors_user_id_fkey(specialization, experience, hospital, status)")
+        .select("id, full_name, specialty, department, availability_status, bio, consultation_fee, avatar_url, services, hospitals(name), doctors!doctors_user_id_fkey(specialization, experience, hospital, status)")
         .eq("id", doctorId).eq("role", "doctor").maybeSingle(),
       supabase.from("doctor_reviews").select("id, patient_id, rating, review, patient_display_name, is_demo, created_at")
         .eq("doctor_id", doctorId).order("created_at", { ascending: false }),
@@ -115,9 +116,14 @@ export default function PatientDoctorProfilePage() {
       <SlideIn direction="up">
         <section className="rounded-xl border bg-card p-5 shadow-card">
           <div className="flex flex-wrap items-start gap-4">
-            <div aria-hidden className="flex h-16 w-16 items-center justify-center rounded-full bg-primary text-lg font-bold text-primary-foreground">
-              {name.replace(/^dr\.?\s+/i, "").split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("")}
-            </div>
+            {doctor.avatar_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={doctor.avatar_url} alt={name} className="h-16 w-16 shrink-0 rounded-full object-cover" />
+            ) : (
+              <div aria-hidden className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-bold text-primary-foreground">
+                {name.replace(/^dr\.?\s+/i, "").split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("")}
+              </div>
+            )}
             <div className="min-w-0 flex-1">
               <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight">
                 {name}

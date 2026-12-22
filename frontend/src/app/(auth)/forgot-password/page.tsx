@@ -60,8 +60,16 @@ export default function ForgotPasswordPage() {
       // Never render the raw provider message (QA Round 2, security
       // L1). Rate-limit is the one case worth naming; the rest get one
       // honest sentence and the detail goes to the console.
-      if (/rate|too many/i.test(error.message)) {
-        setError("Too many reset requests for now. Please wait a few minutes and try again.")
+      const err = error as { message: string; code?: string; status?: number }
+      if (
+        err.status === 429 ||
+        err.code === "over_email_send_rate_limit" ||
+        err.code === "over_request_rate_limit" ||
+        /rate|too many|only request this after/i.test(err.message)
+      ) {
+        setError(
+          "Reset emails are rate-limited right now (the email service allows only a few per hour). Please wait about an hour, then request one fresh link — repeated tries will not speed it up."
+        )
       } else {
         console.error("Password reset failed:", error.message)
         setError("The reset email could not be sent. Please check the address and try again.")

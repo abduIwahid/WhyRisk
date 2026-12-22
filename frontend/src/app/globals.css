@@ -402,3 +402,54 @@
 @media (prefers-reduced-motion: reduce) {
   .chat-typing-dot, .chat-stream-cursor, .chat-msg-in, .chat-fallback-in { animation: none; }
 }
+
+/* No fixed boxes (Wadi, 22 Dec 2026): container cards sitewide become
+   flowing sections on the paper background. Content is separated by
+   spacing, hairline dividers and soft tint washes instead of white
+   bordered boxes (the AI-template feel). Form fields keep their
+   borders, dialogs/menus/floating panels keep a real surface, and
+   sidebars keep a soft tint band. Unlayered on purpose: these rules
+   must win over Tailwind's layered utilities. */
+:is(div, section, article, li, form, a).bg-card {
+  background-color: transparent;
+  border-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* Tinted/alert containers: keep the wash, drop the box outline. */
+:is(div, section, article, li).border.rounded-xl:not(.bg-background):not(.bg-popover),
+:is(div, section, article, li).border.rounded-2xl:not(.bg-background):not(.bg-popover) {
+  border-color: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* Flowing separation for former card sections: a hairline above,
+   never a full outline. Nested former-cards stay clean because the
+   rule only fires on padded section containers. */
+:is(div, section, article).bg-card[class~="p-5"],
+:is(div, section, article).bg-card[class~="p-6"] {
+  border-top: 1px solid rgb(var(--border) / 0.65);
+}
+/* Interactive former-cards: soft wash + lift on hover, no shadow box. */
+.card-interactive:hover {
+  background-color: rgb(var(--secondary) / 0.5);
+  border-color: transparent;
+  box-shadow: none;
+}
+/* Surfaces that must stay surfaces: dialogs, menus, floating panel. */
+[role="dialog"] .bg-card,
+:is(div, section).fixed.bg-card,
+:is(div, section).absolute.bg-card {
+  background-color: rgb(var(--popover));
+  border-color: rgb(var(--border));
+  border-radius: 0.75rem;
+  box-shadow: 0 24px 48px -16px rgb(var(--foreground) / 0.28);
+}
+/* Sidebar chrome: soft tint band instead of a white box column. */
+aside.bg-card {
+  background-color: rgb(var(--secondary) / 0.35);
+}
+/* Form fields are not boxes: keep a clear, usable surface + border. */
+:is(input, select, textarea).bg-card {
+  background-color: #ffffff;
+}

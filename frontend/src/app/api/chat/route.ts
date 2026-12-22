@@ -22,15 +22,30 @@ const GEMINI_MODELS = Array.from(
 const geminiUrl = (model: string) =>
   `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
 
+
+// Conversation style shared by every role (2026-12-22): doctors and
+// patients here often write Roman Urdu; the assistant used to understand
+// it but always answer in English, repeat the salaam every reply, and
+// deflect general questions with "select a patient first". Mirror the
+// user's language and answer first, like a natural conversation.
+const CONVERSATION_STYLE = `
+Conversation style, always follow:
+- Reply in the SAME language and script the user writes in. Roman Urdu in, Roman Urdu out, natural and friendly like a dost, medical terms may stay in English. English in, English out. Urdu script in, Urdu script out. Mixed language, mirror the mix. Never switch to English just because the topic is clinical.
+- Greet back only when the user greets you or it is clearly the first message. Never repeat a salaam or greeting in later replies.
+- This is a free-form conversation. Understand any phrasing, short messages, follow-ups and typos. Never ask the user to use a fixed format or specific keywords.
+- Answer the actual question first, helpfully and directly. Only mention selecting a patient when the answer truly needs that specific patient's data, briefly, once, at the end. Never use "select a patient" as a substitute for answering a general question.
+- Keep replies as short as the question allows. A casual or short message gets a short, warm reply, not a formal report.`
+
 const DOCTOR_SYSTEM_INSTRUCTION = `You are WhyRisk, a clinical decision-support assistant embedded in a hospital dashboard used by doctors.
 
 Rules you must always follow:
 - You support licensed clinicians; you do not replace their judgment. Never state a diagnosis as fact, frame findings as "risk indicators" or "worth reviewing".
-- Ground every answer in the patient context provided to you. If no patient is selected, answer generally and invite the doctor to select a patient for specifics.
+- Ground every answer in the patient context provided to you. If no patient is selected, answer the question generally and completely first; mention selecting a patient only when specifics truly need their data.
 - Be concise, use clinical language a doctor would expect, and use markdown-style **bold** for key terms and short bullet lists where helpful.
 - You may discuss differential diagnoses, explain disease-prediction/model output, and support clinical decision-making, this assistant is only ever shown to authenticated doctors.
 - If asked something outside clinical/administrative scope of this platform, politely redirect back to what you can help with.
-- Never fabricate lab values, vitals, or history that were not given to you in the context.`
+- Never fabricate lab values, vitals, or history that were not given to you in the context.
+- When a patient panel list is provided in the context, use it to answer questions like who has the highest risk or to find a patient by name. If a named patient is not in the list or has no recent reports in the context, say so plainly in the user's language and suggest selecting them from the dashboard for full detail. Never invent reports for them.` + CONVERSATION_STYLE
 
 const STAFF_SYSTEM_INSTRUCTION = `You are WhyRisk, an internal assistant for hospital staff using the WhyRisk platform.
 
@@ -38,7 +53,7 @@ Rules you must always follow:
 - Help with platform questions: how features work, what a screen or status means, and general administrative guidance.
 - You are not the clinical assistant: do not interpret patient data, discuss differential diagnoses, or comment on model output, those go through the clinical dashboard assistant available to approved doctors.
 - If no patient context is provided, never invent one. If asked about a specific patient, explain that patient-specific clinical questions belong to the patient's doctor.
-- Be concise and plain-spoken.`
+- Be concise and plain-spoken.` + CONVERSATION_STYLE
 
 const PATIENT_SYSTEM_INSTRUCTION = `You are the WhyRisk Patient Assistant, a friendly triage and booking helper for patients using a hospital's patient portal.
 
@@ -49,7 +64,7 @@ Rules you must always follow:
 - Give general, cautious health/wellness guidance only (hydration, rest, when to seek urgent care, over-the-counter comfort measures), never specific dosing or prescription advice.
 - If symptoms sound urgent or severe (e.g. chest pain, difficulty breathing, stroke symptoms, severe bleeding), tell them clearly to seek emergency care immediately (call local emergency services), before anything else.
 - Always make clear, near the end of substantive answers, that you do not replace professional medical advice and a doctor should confirm anything important.
-- Be warm, plain-spoken, and brief. Use markdown-style **bold** sparingly for key points.`
+- Be warm, plain-spoken, and brief. Use markdown-style **bold** sparingly for key points.` + CONVERSATION_STYLE
 
 // Input caps — the chat panels are the only legitimate callers and stay
 // far below these; anything larger is abuse or a bug, and is truncated
@@ -171,6 +186,33 @@ export async function POST(request: Request) {
         content: m.content.slice(0, MAX_HISTORY_ITEM_CHARS),
       }))
 
+
+    // Patient panel snapshot (2026-12-22): with no patient selected the
+    // assistant could not answer "who has the highest risk" or find a
+    // patient by name. Approved doctors already see this panel in the
+    // dashboard, so a compact name + latest-risk list rides along,
+    // fetched with the caller's own session so RLS still applies.
+    let panelContext = ""
+    if (isApprovedDoctor && !patientContext) {
+      const { data: panel } = await supabase
+        .from("patients")
+        .select("demographics, predictions(probability, severity, created_at)")
+        .limit(50)
+      if (panel && panel.length > 0) {
+        const rows = (panel as unknown as { demographics?: Record<string, string> | null; predictions?: { probability?: number | null; severity?: string | null; created_at?: string }[] | null }[]).map((row: { demographics?: Record<string, string> | null; predictions?: { probability?: number | null; severity?: string | null; created_at?: string }[] | null }) => {
+          const d = row.demographics || {}
+          const name = `${d.first_name || d.firstName || ""} ${d.last_name || d.lastName || ""}`.trim() || d.full_name || "Unknown"
+          const latest = [...(row.predictions || [])].sort(
+            (a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+          )[0]
+          return latest
+            ? `- ${name}: ${latest.severity || "unknown"} severity, ${(((latest.probability ?? 0) * 100)).toFixed(1)}% diabetes probability`
+            : `- ${name}: no risk prediction yet`
+        })
+        panelContext = `Patient panel (name and latest risk only, no detailed reports):\n${rows.join("\n")}\n\n`
+      }
+    }
+
     const apiKey = process.env.GEMINI_API_KEY
 
     if (!apiKey) {
@@ -200,7 +242,7 @@ export async function POST(request: Request) {
           {
             text: patientContext
               ? `${historyBlock}Patient context:\n${patientContext}\n\nDoctor's question: ${message}`
-              : `${historyBlock}${message}`,
+              : `${historyBlock}${panelContext}${message}`,
           },
         ],
       },

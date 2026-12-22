@@ -39,6 +39,7 @@ interface Doctor {
   full_name: string
   specialty: string | null
   department: string | null
+  avatar_url: string | null
 }
 
 interface Prediction {
@@ -165,7 +166,7 @@ export default function PatientDashboardPage() {
           .limit(10),
         supabase
           .from("profiles")
-          .select("id, full_name, specialty, department, doctors!doctors_user_id_fkey!inner(status)")
+          .select("id, full_name, specialty, department, avatar_url, doctors!doctors_user_id_fkey!inner(status)")
           .eq("role", "doctor")
           .eq("doctors.status", "approved")
           .eq("availability_status", "available")
@@ -656,9 +657,14 @@ export default function PatientDashboardPage() {
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {doctors.slice(0, 8).map((doctor) => (
                 <div key={doctor.id} className="rounded-2xl border bg-card p-[18px] shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-premium">
-                  <span className="mb-2.5 grid h-12 w-12 place-items-center rounded-full border bg-secondary font-bold text-primary">
-                    {initials(doctor.full_name)}
-                  </span>
+                  {doctor.avatar_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={doctor.avatar_url} alt={doctorDisplayName(doctor.full_name)} className="mb-2.5 h-12 w-12 rounded-full border object-cover" loading="lazy" referrerPolicy="no-referrer" />
+                  ) : (
+                    <span className="mb-2.5 grid h-12 w-12 place-items-center rounded-full border bg-secondary font-bold text-primary">
+                      {initials(doctor.full_name)}
+                    </span>
+                  )}
                   <b className="block truncate" title={doctorDisplayName(doctor.full_name)}>{doctorDisplayName(doctor.full_name)}</b>
                   <span className="mb-2.5 block truncate text-[13px] font-medium text-muted-foreground">
                     {doctor.specialty || doctor.department || "General Medicine"}

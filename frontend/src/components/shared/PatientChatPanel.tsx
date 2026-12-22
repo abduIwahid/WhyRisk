@@ -75,7 +75,17 @@ function generateLocalFallback(message: string): string {
   if (detectEmergency(message)) {
     return EMERGENCY_REPLY
   }
+  const romanUrdu = /\b(kia|kya|hai|hain|mujhe|mera|meri|batao|karun|kese|kaise|chahiye|aur|bhi|nahi|kis|kon)\b/.test(q)
+  if (romanUrdu && /cancel|appointment/.test(q)) {
+    return `Appointment cancel karne ke liye **My Appointments** mein jao aur us appointment par Cancel dabao. Option na mile to hospital reception se rabta karo. Nayi booking ke liye neeche **Book an Appointment** se doctor aur time choose kar lo.`
+  }
   const match = SYMPTOM_SPECIALIST_MAP.find((entry) => entry.keywords.some((k) => q.includes(k)))
+  if (romanUrdu && match) {
+    return `Jo aap ne bataya us ke hisab se aam tor par **${match.specialist}** se shuruaat karte hain. Neeche Book an Appointment se booking kar sakte hain.\n\nYe general guidance hai, diagnosis nahi, asal faisla doctor muaina kar ke karega.`
+  }
+  if (romanUrdu) {
+    return `Main WhyRisk AI Assistant hun. Apni takleef batao, kab se hai aur kesi mehsoos hoti hai, main bata dunga kis doctor ke paas jana chahiye aur booking kese hogi. Diagnosis main nahi kar sakta, wo doctor ka kaam hai.`
+  }
   if (match) {
     return `Based on what you described, patients usually start with **${match.specialist}**. You can book one from the Book an Appointment button below.\n\nThis is general guidance, not a diagnosis, only a doctor who examines you can say what is going on.\n\n(Note: the AI service isn't reachable right now, so this is a general fallback response.)`
   }

@@ -12,10 +12,13 @@ const GEMINI_MODELS = Array.from(
   new Set(
     [
       process.env.GEMINI_MODEL?.trim(),
-      "gemini-flash-latest",
-      "gemini-3.5-flash",
-      "gemini-2.5-flash",
+      // Fastest first (2026-12-22 live test: 25-35s replies, 4/10
+      // template fallbacks). flash-latest pool 503s and full flash
+      // thinks long; flash-lite answers this chat's short questions
+      // in seconds. Heavier models remain as outage fallbacks only.
       "gemini-2.5-flash-lite",
+      "gemini-2.5-flash",
+      "gemini-flash-latest",
     ].filter((m): m is string => Boolean(m))
   )
 )
@@ -30,8 +33,8 @@ const geminiUrl = (model: string) =>
 // user's language and answer first, like a natural conversation.
 const CONVERSATION_STYLE = `
 Conversation style, always follow:
-- Reply in the SAME language and script the user writes in. Roman Urdu in, Roman Urdu out, natural and friendly like a dost, medical terms may stay in English. English in, English out. Urdu script in, Urdu script out. Mixed language, mirror the mix. Never switch to English just because the topic is clinical.
-- Greet back only when the user greets you or it is clearly the first message. Never repeat a salaam or greeting in later replies.
+- Reply in the SAME language and script the user writes in. Roman Urdu in, Roman Urdu out in ROMAN script only, every word, never insert Urdu/Arabic-script words mid-reply; natural and friendly like a dost, medical terms may stay in English. English in, English out. Urdu script in, Urdu script out. Mixed language, mirror the mix. Never switch to English just because the topic is clinical.
+- Greet back ONLY if the user greeted you in THIS message. If this message has no salaam/greeting, your reply must NOT start with one, even if earlier messages greeted. Never repeat a salaam.
 - This is a free-form conversation. Understand any phrasing, short messages, follow-ups and typos. Never ask the user to use a fixed format or specific keywords.
 - Answer the actual question first, helpfully and directly. Only mention selecting a patient when the answer truly needs that specific patient's data, briefly, once, at the end. Never use "select a patient" as a substitute for answering a general question.
 - Keep replies as short as the question allows.
@@ -46,7 +49,7 @@ Rules you must always follow:
 - You may discuss differential diagnoses, explain disease-prediction/model output, and support clinical decision-making, this assistant is only ever shown to authenticated doctors.
 - If asked something outside clinical/administrative scope of this platform, politely redirect back to what you can help with.
 - Never fabricate lab values, vitals, or history that were not given to you in the context.
-- When a patient panel list is provided in the context, use it to answer questions like who has the highest risk or to find a patient by name. If a named patient is not in the list or has no recent reports in the context, say so plainly in the user's language and suggest selecting them from the dashboard for full detail. Never invent reports for them.` + CONVERSATION_STYLE
+- When a patient panel list is provided in the context, use it to answer questions like who has the highest risk or to find a patient by name. Always NAME that patient in your answer, with their severity and probability; never withhold the name or say you cannot identify them when the list shows it. If a named patient is not in the list or has no recent reports in the context, say so plainly in the user's language and suggest selecting them from the dashboard for full detail. Never invent reports for them.` + CONVERSATION_STYLE
 
 const STAFF_SYSTEM_INSTRUCTION = `You are WhyRisk, an internal assistant for hospital staff using the WhyRisk platform.
 
@@ -72,7 +75,7 @@ Rules you must always follow:
 // rather than forwarded to the model at full size.
 const MAX_MESSAGE_CHARS = 2000
 const MAX_CONTEXT_CHARS = 8000
-const MAX_HISTORY_ITEMS = 10
+const MAX_HISTORY_ITEMS = 6
 const MAX_HISTORY_ITEM_CHARS = 2000
 
 export async function POST(request: Request) {
@@ -279,7 +282,10 @@ export async function POST(request: Request) {
       contents,
       generationConfig: {
         temperature: 0.4,
-        maxOutputTokens: 800,
+        maxOutputTokens: 500,
+        // No chain-of-thought for chat replies: 2.5-flash thinking
+        // added many seconds before the first token in live tests.
+        thinkingConfig: { thinkingBudget: 0 },
       },
     })
 
@@ -292,7 +298,7 @@ export async function POST(request: Request) {
     let geminiResponse: Response | null = null
     for (const model of GEMINI_MODELS) {
       const controller = new AbortController()
-      const timeout = setTimeout(() => controller.abort(), 20_000)
+      const timeout = setTimeout(() => controller.abort(), 8_000)
       try {
         geminiResponse = await fetch(geminiUrl(model), {
           method: "POST",

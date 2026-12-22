@@ -170,6 +170,33 @@ function buildContextMessage(patient: PatientRow): string {
 
 function generateLocalResponse(message: string, patientContext: string, modelStatus: ModelStatusInfo | null): string {
   const q = message.toLowerCase()
+  // Language-matched fallback (2026-12-22): Roman Urdu questions used
+  // to get a generic English template. Detect Roman Urdu by common
+  // words and answer basic intents in Roman Urdu.
+  const romanUrdu = /\b(kia|kya|hai|hain|mujhe|mera|meri|batao|bata|karun|kese|kaise|chahiye|wala|wali|aur|bhi|nahi|ho|kr|kar|do|ye|is|kis|kon|kab|kyun)\b/.test(q)
+  const greeted = /assalam|salaam|aoa\b/.test(q)
+  if (romanUrdu && !patientContext) {
+    const salaam = greeted ? "Wa alaikum assalam. " : ""
+    if (/website|site|kis kaam|kaam ki|ye kia|ye kya/.test(q)) {
+      return `${salaam}Ye **WhyRisk** hai, aik clinical decision-support website. Ye patient ka diabetes risk score deti hai aur SHAP se batati hai ke score kyun aya, kon se factors risk barha rahe hain aur kon se kam kar rahe hain. Doctor patients, un ke records, alerts aur Risk Queue yahan dekh sakta hai, aur mujh se patient ke data par sawal pooch sakta hai.`
+    }
+    if (/cancel|appointment/.test(q)) {
+      return `${salaam}Appointment cancel karne ke liye patient portal mein **My Appointments** kholo, jo appointment cancel karni hai us par Cancel ka option hoga. Agar wahan option na mile to hospital reception se rabta karo, wo cancel kar dein ge. Nayi appointment ke liye **Book Appointment** page se doctor aur time choose kar lo.`
+    }
+    if (/doctor|appointment|book/.test(q)) {
+      return `${salaam}Doctor choose karne aur appointment book karne ke liye patient portal ke **Book Appointment** page par jao, wahan approved doctors, un ki specialty aur availability dikhti hai. Sugar ki problem ke liye aam tor par endocrinologist ya diabetologist sahi rehta hai.`
+    }
+    if (/aur batao|aur|batao/.test(q)) {
+      return `${salaam}Main patient risk summaries, model performance, high-risk patients aur doctors/appointments ke baray mein bata sakta hun. Koi specific sawal poocho, ya upar se patient select kar ke us ke risk ke baray mein poocho.`
+    }
+    return `${salaam}Main WhyRisk ka AI Assistant hun. Patient ka risk, model ki performance, ya doctors aur appointments ke baray mein pooch sakte ho. Patient-specific jawab ke liye upar se patient select kar lo.`
+  }
+  if (!patientContext && /cancel.*appointment|appointment.*cancel/.test(q)) {
+    return `To cancel an appointment, open **My Appointments** in the patient portal and use the Cancel option on that appointment. If no cancel option is shown, contact hospital reception and they will cancel it for you. To book again, use the **Book Appointment** page and choose a doctor and time.`
+  }
+  if (!patientContext && /what is this (website|site)|website.*for|kis kaam/.test(q)) {
+    return `${greeted ? "Wa alaikum assalam. " : ""}This is **WhyRisk**, a clinical decision-support platform. It estimates a patient's diabetes risk and uses SHAP to show exactly why: which factors raise the risk and which lower it. Doctors manage patients, records, alerts and a Risk Queue here, and can ask me questions grounded in a selected patient's data.`
+  }
 
   if (patientContext) {
     if (q.includes("risk") || q.includes("summarize") || q.includes("summary") || q.includes("paragraph")) {

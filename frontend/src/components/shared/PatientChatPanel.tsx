@@ -416,7 +416,7 @@ export function PatientChatPanel({ compact }: { compact?: boolean } = {}) {
     if (!draft && !deterministicIntent && extracted?.intent !== "book") return false
     if (extracted?.intent === "cancel") { setDraft(null); await startCancel(roman); return true }
 
-    let d: BookingDraft = draft ? { ...draft, roman: isRomanUrdu(text) ? true : text.trim().split(/\s+/).length > 3 ? false : draft.roman } : { roman }
+    const d: BookingDraft = draft ? { ...draft, roman: isRomanUrdu(text) ? true : text.trim().split(/\s+/).length > 3 ? false : draft.roman } : { roman }
     let gotEntity = false
 
     if (extracted?.stop || (draft && isStop(text) && !extracted?.date && !extracted?.time)) {

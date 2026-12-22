@@ -1,5 +1,5 @@
 "use client"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -15,11 +15,28 @@ export default function ForgotPasswordPage() {
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
   const [loading, setLoading] = useState(false)
+  // Seconds until "Resend" unlocks — Supabase rate-limits reset
+  // emails, so an instant resend button only earns an error.
+  const [cooldown, setCooldown] = useState(0)
 
   const supabase = createClient()
 
-  const handleReset = async (e: React.FormEvent) => {
-    e.preventDefault()
+  useEffect(() => {
+    // The auth callback sends failed/expired recovery links back here
+    // as ?error=link-expired so the user sees what happened and can
+    // request a fresh link in one step (22 Dec 2026).
+    if (new URLSearchParams(window.location.search).get("error") === "link-expired") {
+      setError("That reset link has expired or was already used. Enter your email to get a fresh one.")
+    }
+  }, [])
+
+  useEffect(() => {
+    if (cooldown <= 0) return
+    const timer = setTimeout(() => setCooldown((s) => s - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [cooldown])
+
+  const sendReset = async () => {
     setLoading(true)
     setError(null)
 
@@ -28,11 +45,15 @@ export default function ForgotPasswordPage() {
     // depend on the requesting browser's PKCE verifier cookie, so a
     // fresh link opened on another device/browser failed and was
     // falsely reported as "expired". The callback exchanges the code /
-    // verifies the token server-side (its type=recovery branch routes
-    // to /update-password and marks the recovery session).
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || window.location.origin
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${siteUrl}/auth/callback`,
+    // verifies the token server-side and routes to /update-password.
+    // The explicit next=/update-password is load-bearing (22 Dec
+    // 2026): the PKCE recovery link carries only ?code=..., no
+    // type=recovery, so without this the callback could not tell a
+    // reset click from a signup confirmation and landed the user on
+    // their dashboard with the password unchanged.
+    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || window.location.origin).replace(/\/$/, "")
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+      redirectTo: `${siteUrl}/auth/callback?next=${encodeURIComponent("/update-password")}`,
     })
 
     if (error) {
@@ -47,8 +68,14 @@ export default function ForgotPasswordPage() {
       }
     } else {
       setSent(true)
+      setCooldown(60)
     }
     setLoading(false)
+  }
+
+  const handleReset = async (e: React.FormEvent) => {
+    e.preventDefault()
+    await sendReset()
   }
 
   return (
@@ -71,15 +98,33 @@ export default function ForgotPasswordPage() {
             <div>
               <h1 className="text-2xl font-bold">Check your email</h1>
               <p className="text-sm text-muted-foreground mt-2">
-                We&apos;ve sent a password reset link to <strong>{email}</strong>.
-                Follow the link to set a new password.
+                We&apos;ve sent a password reset link to <strong>{email.trim().toLowerCase()}</strong>.
+                Follow the link to set a new password. It can only be used once,
+                so use the newest email if you request more than one — and check
+                your spam folder if it does not arrive in a few minutes.
               </p>
             </div>
-            <Link href="/login">
-              <Button variant="outline" className="mt-2">
-                <ArrowLeft className="h-4 w-4 mr-2" /> Back to Sign In
+            {error && <div role="alert" className="text-destructive text-sm">{error}</div>}
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                className="mt-2"
+                disabled={loading || cooldown > 0}
+                onClick={sendReset}
+              >
+                {loading
+                  ? "Sending…"
+                  : cooldown > 0
+                    ? `Resend link (${cooldown}s)`
+                    : "Resend link"}
               </Button>
-            </Link>
+              <Link href="/login">
+                <Button variant="outline" className="mt-2">
+                  <ArrowLeft className="h-4 w-4 mr-2" /> Back to Sign In
+                </Button>
+              </Link>
+            </div>
           </div>
         ) : (
           <>

@@ -8,6 +8,7 @@ import {
   type AppointmentEmailData,
 } from "@/lib/email"
 import { readJsonBody } from "@/lib/read-json-body"
+import { checkRateLimit, rateLimitBody } from "@/lib/rate-limit"
 
 /**
  * Triggers an appointment email (confirmation on booking, a reminder,
@@ -78,7 +79,7 @@ export async function POST(request: Request) {
       .select("role")
       .eq("id", user.id)
       .single()
-    if (callerProfile?.role !== "admin" && callerProfile?.role !== "super_admin") {
+    if (callerProfile?.role !== "hospital_admin" && callerProfile?.role !== "super_admin") {
       return NextResponse.json({ sent: false, error: "This appointment isn't yours to notify about." }, { status: 403 })
     }
   }
@@ -91,6 +92,23 @@ export async function POST(request: Request) {
     (kind === "cancellation" && status === "Cancelled")
   if (!allowed) {
     return NextResponse.json({ sent: false, error: "That notification doesn't match the appointment's current status." }, { status: 409 })
+  }
+
+  // Rate limit / idempotency brake (audit 22 Dec, M8): the same caller
+  // can trigger at most 3 emails of one kind for one appointment per
+  // hour. The legitimate flow sends each kind once; re-POSTing in a
+  // loop previously sent a real email every time. Per-instance like
+  // every limiter in lib/rate-limit.ts.
+  const limit = checkRateLimit(
+    `notify:${user.id}:${appointmentId}:${kind}`,
+    3,
+    60 * 60 * 1000
+  )
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { sent: false, ...rateLimitBody() },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
+    )
   }
 
   const { data: profiles } = await supabase

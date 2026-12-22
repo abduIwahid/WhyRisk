@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Do not advertise the framework (audit 22 Dec): drops the
+  // X-Powered-By: Next.js response header.
+  poweredByHeader: false,
   // Build gates are ON: TypeScript and ESLint errors fail the production
   // build. Do not re-add typescript.ignoreBuildErrors or
   // eslint.ignoreDuringBuilds — the codebase is kept at zero errors.

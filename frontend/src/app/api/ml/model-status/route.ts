@@ -22,7 +22,7 @@ const STATUS_TIMEOUT_MS = 10_000
 // is an allowlist — the upstream document used to be relayed verbatim.
 const PRIVATE_HEADERS = { "Cache-Control": "private, no-store" }
 
-const STAFF_ROLES = ["doctor", "nurse", "hospital_admin", "super_admin", "admin", "data_scientist"]
+const STAFF_ROLES = ["doctor", "nurse", "hospital_admin", "super_admin", "data_scientist"]
 
 export async function GET() {
   const cookieStore = cookies()

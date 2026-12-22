@@ -62,13 +62,13 @@ export const metadata: Metadata = {
     siteName: "WhyRisk",
     title: "WhyRisk",
     description,
-    // Static centre-safe card at public/og-card.png (a true 1200×630
-    // PNG), so the declared dimensions are exact.
+    // Static centre-safe card at public/og-card.png (a true 2400×1260
+    // PNG, audit 22 Dec), so the declared dimensions are exact.
     images: [
       {
         url: "/og-card.png",
-        width: 1200,
-        height: 630,
+        width: 2400,
+        height: 1260,
         alt: "WhyRisk: Know your risk. See exactly why.",
       },
     ],

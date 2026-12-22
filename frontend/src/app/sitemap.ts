@@ -6,11 +6,12 @@ import type { MetadataRoute } from "next"
 const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://whyrisk.vercel.app").replace(/\/$/, "")
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  // Fixed content date — a per-request `new Date()` would claim every
-  // page changed on every crawl. The bare "/" is NOT listed: it
-  // 308-redirects to /welcome (next.config redirects), and sitemaps
-  // list canonical 200s only.
-  const lastModified = new Date("2026-12-16")
+  // Build-time date (audit 22 Dec): this metadata route is static, so
+  // `new Date()` is stamped once per deploy, not per crawl — lastmod
+  // tracks the latest release instead of sticking at a hand-edited
+  // date. The bare "/" is NOT listed: it 308-redirects to /welcome
+  // (next.config redirects), and sitemaps list canonical 200s only.
+  const lastModified = new Date()
   return [
     { url: `${base}/welcome`, lastModified, changeFrequency: "monthly", priority: 1 },
     { url: `${base}/model-card`, lastModified, changeFrequency: "monthly", priority: 0.9 },

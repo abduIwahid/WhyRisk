@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     title: "Contact: WhyRisk",
     description:
       "Contact the WhyRisk maintainer about the platform, the diabetes risk model, or an account.",
-    images: [{ url: "/og-card.png", width: 1200, height: 630, alt: "WhyRisk: Know your risk. See exactly why." }],
+    images: [{ url: "/og-card.png", width: 2400, height: 1260, alt: "WhyRisk: Know your risk. See exactly why." }],
   },
 }
 

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     siteName: "WhyRisk",
     url: "/privacy",
     title: "Privacy Policy: WhyRisk",
-    images: [{ url: "/og-card.png", width: 1200, height: 630, alt: "WhyRisk: Know your risk. See exactly why." }],
+    images: [{ url: "/og-card.png", width: 2400, height: 1260, alt: "WhyRisk: Know your risk. See exactly why." }],
   },
 }
 

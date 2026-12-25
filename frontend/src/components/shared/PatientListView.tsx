@@ -76,6 +76,8 @@ export function PatientListView({ patients, initialSearch = "", isAdmin = false,
   const router = useRouter()
   const supabase = createClient()
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [deleteSuccess, setDeleteSuccess] = useState<string | null>(null)
+  const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set())
   const [deletingId, setDeletingId] = useState<string | null>(null)
   // Inline confirmation naming the patient and the cascade
   // (QA Round 3, patients-crud M6) — window.confirm named neither.
@@ -84,6 +86,7 @@ export function PatientListView({ patients, initialSearch = "", isAdmin = false,
   const handleDeletePatient = async (patientId: string) => {
     setPendingDelete(null)
     setDeleteError(null)
+    setDeleteSuccess(null)
     setDeletingId(patientId)
 
     // .select() verification: an RLS-refused delete returns no error and
@@ -96,6 +99,12 @@ export function PatientListView({ patients, initialSearch = "", isAdmin = false,
       return
     }
 
+    // Remove the row immediately and say so — relying on router.refresh()
+    // alone left the deleted patient on screen, which read as "delete
+    // did not work" even when the database row was gone.
+    setDeletedIds((prev) => new Set(prev).add(patientId))
+    setDeletingId(null)
+    setDeleteSuccess("Patient record deleted.")
     router.refresh()
   }
 
@@ -123,11 +132,11 @@ export function PatientListView({ patients, initialSearch = "", isAdmin = false,
   const normalizedPatients = useMemo(() => {
     const seen = new Set<string>()
     return patients.filter((patient) => {
-      if (!patient?.id || seen.has(patient.id)) return false
+      if (!patient?.id || seen.has(patient.id) || deletedIds.has(patient.id)) return false
       seen.add(patient.id)
       return true
     })
-  }, [patients])
+  }, [patients, deletedIds])
 
   const filtered = useMemo(() => {
     if (!query.trim()) return normalizedPatients
@@ -262,6 +271,12 @@ export function PatientListView({ patients, initialSearch = "", isAdmin = false,
           <Trash2 className="h-4 w-4 flex-shrink-0" />
           <p>{deleteError}</p>
         </motion.div>
+      )}
+
+      {deleteSuccess && (
+        <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-700 dark:text-emerald-300 shadow-card">
+          {deleteSuccess}
+        </div>
       )}
 
       {pendingDelete && (

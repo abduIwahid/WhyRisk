@@ -113,7 +113,7 @@ export async function POST(request: Request) {
 
   const { data: profiles } = await supabase
     .from("profiles")
-    .select("id, full_name, email, notification_prefs")
+    .select("id, full_name, email, specialty, notification_prefs")
     .in("id", [appointment.patient_id, appointment.doctor_id])
 
   const patient = profiles?.find((p) => p.id === appointment.patient_id)
@@ -132,8 +132,11 @@ export async function POST(request: Request) {
 
   const data: AppointmentEmailData = {
     patientName: patient.full_name || "Patient",
-    patientEmail: patient.email,
+    // Confirmation goes to the account email the booking was made from
+    // when the patient themselves booked it.
+    patientEmail: appointment.patient_id === user.id && user.email ? user.email : patient.email,
     doctorName: doctor?.full_name || "your doctor",
+    doctorSpecialty: doctor?.specialty || null,
     scheduledAt: appointment.scheduled_at,
     status: appointment.status,
     reason: appointment.reason,

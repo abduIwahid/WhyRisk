@@ -439,7 +439,9 @@ export function PatientDetailView({ patient, latestPrediction, isAdmin = false, 
       return
     }
 
+    setDeleteLoading(false)
     router.push('/patients')
+    router.refresh()
   }
 
   const vitalsColumns = [

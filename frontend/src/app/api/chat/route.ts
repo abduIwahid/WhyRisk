@@ -408,7 +408,7 @@ export async function POST(request: Request) {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "x-goog-api-key": apiKey,
+            "x-goog-api-key": apiKey ?? "",
           },
           signal: controller.signal,
           body: requestBody,

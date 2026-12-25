@@ -124,7 +124,7 @@ function appointmentHtml(data: AppointmentEmailData, heading: string, intro: str
   return `<!doctype html><html><body style="margin:0;padding:24px 12px;background:#f1f5f9;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
 <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(15,23,42,.08)">
   <div style="background:#0e5a6d;padding:24px 28px">
-    <div style="color:#ffffff;font-size:24px;font-weight:800;letter-spacing:-.5px">&#10084; WhyRisk</div>
+    <div style="color:#ffffff;font-size:24px;font-weight:800;letter-spacing:-.5px">WhyRisk</div>
     <div style="color:#bae6fd;font-size:13px;margin-top:4px">Know your risk. Know why.</div>
   </div>
   <div style="padding:28px">
@@ -135,7 +135,7 @@ function appointmentHtml(data: AppointmentEmailData, heading: string, intro: str
     <a href="https://whyrisk.vercel.app/patient/appointments" style="display:inline-block;margin-top:16px;background:#0e5a6d;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;padding:12px 22px;border-radius:10px">View my appointments</a>
   </div>
   <div style="border-top:1px solid #e2e8f0;padding:20px 28px;background:#f8fafc">
-    <div style="font-size:15px;font-weight:800;color:#0e5a6d">&#10084; WhyRisk</div>
+    <div style="font-size:15px;font-weight:800;color:#0e5a6d">WhyRisk</div>
     <div style="font-size:12px;color:#64748b;margin-top:2px">Diabetes, heart &amp; kidney risk screening with explainable AI</div>
     <div style="font-size:12px;margin-top:8px"><a href="https://whyrisk.vercel.app" style="color:#0e5a6d;text-decoration:none;font-weight:600">whyrisk.vercel.app</a> &nbsp;·&nbsp; <a href="mailto:contact@abdulwahid.me" style="color:#0e5a6d;text-decoration:none">contact@abdulwahid.me</a></div>
     <p style="font-size:11px;line-height:1.5;color:#94a3b8;margin:12px 0 0">WhyRisk is a screening aid, not a diagnosis. It does not replace professional medical advice, diagnosis, or treatment. In an emergency, call Rescue 1122.</p>

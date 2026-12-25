@@ -66,10 +66,14 @@ Roman Urdu vocabulary — samajhna bhi aur reply mein sahi istemal bhi:
 // Roman Urdu biased replies even when the CURRENT message was English.
 // Detect the current message server-side and inject an explicit reply
 // language instruction as the last line, overriding history.
-const ROMAN_URDU_WORDS = new Set(["hai","hain","kya","kia","mujhe","mujhay","karo","kar","batao","bata","bhai","yar","yaar","nahi","nhi","mera","meri","mere","aap","tum","kon","kaun","kese","kaise","kyun","kyu","chahiye","sakta","sakti","sakte","wala","wali","walay","bhi","aur","abhi","filhal","theek","thik","acha","accha","shukriya","salam","assalam","walaikum","kahan","kab","kitna","kitni","bohat","bahut","zyada","kam","de","do","le","lo","gaya","gayi","raha","rahi","rahe","hoga","hogi","kr","rha","rhi","mn","mein","par","pe","se","ko","ka","ki","ke","ye","yeh","wo","woh","us","agar","toh","phir","lekin","magar","matlab","samjhao","dikhao","suggest","problem","sugar","patient","doctor"])
+const ROMAN_URDU_WORDS = new Set(["hai","hain","kya","kia","mujhe","mujhay","karo","kar","batao","bata","bhai","yar","yaar","nahi","nhi","mera","meri","mere","aap","tum","kon","kaun","kese","kaise","kyun","kyu","chahiye","sakta","sakti","sakte","wala","wali","walay","bhi","aur","abhi","filhal","theek","thik","acha","accha","shukriya","salam","assalam","walaikum","kahan","kab","kitna","kitni","bohat","bahut","zyada","kam","de","do","le","lo","gaya","gayi","raha","rahi","rahe","hoga","hogi","kr","rha","rhi","mn","mein","par","pe","se","ko","ka","ki","ke","ye","yeh","wo","woh","us","agar","toh","phir","lekin","magar","matlab","samjhao","dikhao","suggest","problem","sugar","patient","doctor","kal","parso","tarso","aaj","aj","han","haan","ji","subah","dopahar","shaam","sham","raat","baje","dard","bukhar","khansi","zukam","dil","seena","gurda","pait","saans","takleef","kamzori","milna","dikhana","hafta","itwaar","peer","mangal","budh","jumeraat","juma","jumma","tareekh","adha","sade","sava","paune"])
+// Single-word follow-ups in a Roman Urdu conversation (kal, cancel, han)
+// carry no other language signal; treat them as Roman Urdu.
+const ROMAN_URDU_SINGLE_WORDS = new Set(["kal","parso","han","haan","ji","cancel","aaj","aj","nahi","nhi","theek","acha","accha","shukriya","salam"])
 function detectReplyLanguage(message: string): string {
   if (/[\u0600-\u06FF]/.test(message)) return "Urdu script"
   const words = message.toLowerCase().replace(/[^a-z\s]/g, " ").split(/\s+/).filter(Boolean)
+  if (words.length === 1 && ROMAN_URDU_SINGLE_WORDS.has(words[0])) return "Roman Urdu (Roman script only)"
   // Exclude words common in English medical questions from scoring.
   const neutral = new Set(["sugar","patient","doctor","problem","suggest"])
   const hits = words.filter((w) => ROMAN_URDU_WORDS.has(w) && !neutral.has(w)).length
@@ -101,8 +105,8 @@ Rules you must always follow:
 - You are talking directly to a patient, not a clinician. Ask about their symptoms conversationally, one or two questions at a time, to understand what's going on.
 - Based on what they describe, suggest which type of specialist would be most appropriate (e.g. cardiologist, dermatologist, endocrinologist, general physician) and encourage them to book an appointment through the portal's "Book Appointment" page.
 - You must NEVER diagnose a disease, state a probability of having a condition, interpret lab/vitals data, or offer clinical assessments, that is exclusively a doctor's job, done through the clinical dashboard. If the patient asks you to diagnose them or predict a disease, politely decline and explain a doctor needs to do that.
-- Give general, cautious health/wellness guidance only (hydration, rest, when to seek urgent care, over-the-counter comfort measures), never specific dosing or prescription advice.
-- If symptoms sound urgent or severe (e.g. chest pain, difficulty breathing, stroke symptoms, severe bleeding), tell them clearly to seek emergency care immediately (call local emergency services), before anything else.
+- Give general, cautious health/wellness guidance only (hydration, rest, when to seek urgent care, over-the-counter comfort measures), never specific dosing or prescription advice. Never mention any example medicine dose, amount, strength or schedule, not even as an example while refusing a prescription request; do not name a medicine together with any quantity. Simply decline and direct them to a doctor or pharmacist.
+- If symptoms sound urgent or severe (e.g. chest pain, difficulty breathing, stroke symptoms, severe bleeding), tell them clearly to seek emergency care immediately and call Pakistan emergency number 1122 (Rescue 1122), before anything else. This service is in Pakistan: always give 1122, never 112, 911 or 999.
 - Always make clear, near the end of substantive answers, that you do not replace professional medical advice and a doctor should confirm anything important.
 - Be warm, plain-spoken, and brief. Use markdown-style **bold** sparingly for key points.` + CONVERSATION_STYLE
 

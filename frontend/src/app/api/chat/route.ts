@@ -33,7 +33,7 @@ const geminiUrl = (model: string) =>
 // drops the assistant to template replies. Groq sits behind
 // Cloudflare and rejects non-browser client signatures, so a normal
 // browser user-agent is required on every request.
-const GROQ_MODEL = process.env.GROQ_MODEL?.trim() || "qwen/qwen3.8-27b"
+const GROQ_MODELS = Array.from(new Set([process.env.GROQ_MODEL?.trim() || "qwen/qwen3.8-27b", "openai/gpt-oss-20b"]))
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 
 
@@ -351,9 +351,10 @@ export async function POST(request: Request) {
       generationConfig: {
         temperature: 0.4,
         maxOutputTokens: 500,
-        // No chain-of-thought for chat replies: 2.5-flash thinking
-        // added many seconds before the first token in live tests.
-        thinkingConfig: { thinkingBudget: 0 },
+        // No thinkingConfig: gemini-3.5-flash-lite rejects
+        // thinkingBudget: 0 with 400 INVALID_ARGUMENT (verified
+        // 2026-12-25 live logs: Groq 429 + Gemini 400 = template).
+        // Flash-lite defaults to minimal thinking anyway.
       },
     })
 
@@ -368,40 +369,45 @@ export async function POST(request: Request) {
     let streamDeadline: ReturnType<typeof setTimeout> | null = null
     let provider: "groq" | "gemini" = "gemini"
     if (groqKey) {
-      const controller = new AbortController()
-      const timeout = setTimeout(() => controller.abort(), 10_000)
-      try {
-        const groqResponse = await fetch(GROQ_URL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${groqKey}`,
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
-          },
-          signal: controller.signal,
-          body: JSON.stringify({
-            model: GROQ_MODEL,
-            stream: true,
-            temperature: 0.4,
-            max_tokens: 700,
-            messages: [
-              { role: "system", content: SYSTEM_INSTRUCTION },
-              { role: "user", content: promptText },
-            ],
-          }),
-        })
-        if (groqResponse.ok && groqResponse.body) {
-          geminiResponse = groqResponse
-          provider = "groq"
-          upstreamController = controller
-          streamDeadline = setTimeout(() => controller.abort(), 30_000)
-        } else {
-          console.error(`[api/chat] Groq (${GROQ_MODEL}) responded with ${groqResponse.status}; falling back to Gemini.`)
+      // Model chain: qwen free tier is only 100 requests/day and the
+      // 2026-12-25 load test exhausted it (429 RPD), so a second Groq
+      // model with its own limit is tried before Gemini.
+      for (const groqModel of GROQ_MODELS) {
+        const controller = new AbortController()
+        const timeout = setTimeout(() => controller.abort(), 10_000)
+        try {
+          const groqResponse = await fetch(GROQ_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${groqKey}`,
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+            },
+            signal: controller.signal,
+            body: JSON.stringify({
+              model: groqModel,
+              stream: true,
+              temperature: 0.4,
+              max_tokens: 700,
+              messages: [
+                { role: "system", content: SYSTEM_INSTRUCTION },
+                { role: "user", content: promptText },
+              ],
+            }),
+          })
+          if (groqResponse.ok && groqResponse.body) {
+            geminiResponse = groqResponse
+            provider = "groq"
+            upstreamController = controller
+            streamDeadline = setTimeout(() => controller.abort(), 30_000)
+            break
+          }
+          console.error(`[api/chat] Groq (${groqModel}) responded with ${groqResponse.status}; trying next provider.`)
+        } catch (fetchError) {
+          console.error(`[api/chat] Groq (${groqModel}) request failed; trying next provider:`, fetchError)
+        } finally {
+          clearTimeout(timeout)
         }
-      } catch (fetchError) {
-        console.error("[api/chat] Groq request failed; falling back to Gemini:", fetchError)
-      } finally {
-        clearTimeout(timeout)
       }
     }
     for (const model of provider === "groq" || !apiKey ? [] : GEMINI_MODELS) {
@@ -434,7 +440,7 @@ export async function POST(request: Request) {
       // Upstream error bodies can contain provider internals — log the
       // status server-side, return a generic message to the client.
       console.error(`[api/chat] Gemini (${model}) responded with ${geminiResponse.status}.`)
-      if (![404, 429, 500, 502, 503].includes(geminiResponse.status)) break
+      if (![400, 404, 429, 500, 502, 503].includes(geminiResponse.status)) break
     }
 
     if (!geminiResponse || !geminiResponse.ok) {

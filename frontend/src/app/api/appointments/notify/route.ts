@@ -5,6 +5,7 @@ import {
   sendAppointmentConfirmationEmail,
   sendAppointmentReminderEmail,
   sendAppointmentCancellationEmail,
+  sendAppointmentFeedbackEmail,
   type AppointmentEmailData,
 } from "@/lib/email"
 import { readJsonBody } from "@/lib/read-json-body"
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
   if (!appointmentId) {
     return NextResponse.json({ error: "That appointment link is incomplete. Please try again." }, { status: 400 })
   }
-  if (kind !== "confirmation" && kind !== "reminder" && kind !== "cancellation") {
+  if (kind !== "confirmation" && kind !== "reminder" && kind !== "cancellation" && kind !== "feedback") {
     return NextResponse.json({ error: "That kind of notification isn't supported." }, { status: 400 })
   }
 
@@ -89,7 +90,8 @@ export async function POST(request: Request) {
   const allowed =
     (kind === "confirmation" && (status === "Requested" || status === "Confirmed")) ||
     (kind === "reminder" && status === "Confirmed") ||
-    (kind === "cancellation" && status === "Cancelled")
+    (kind === "cancellation" && status === "Cancelled") ||
+    (kind === "feedback" && status === "Completed")
   if (!allowed) {
     return NextResponse.json({ sent: false, error: "That notification doesn't match the appointment's current status." }, { status: 409 })
   }
@@ -137,13 +139,16 @@ export async function POST(request: Request) {
     patientEmail: appointment.patient_id === user.id && user.email ? user.email : patient.email,
     doctorName: doctor?.full_name || "your doctor",
     doctorSpecialty: doctor?.specialty || null,
+    doctorId: appointment.doctor_id,
     scheduledAt: appointment.scheduled_at,
     status: appointment.status,
     reason: appointment.reason,
   }
 
   const sent =
-    kind === "reminder"
+    kind === "feedback"
+      ? await sendAppointmentFeedbackEmail(data)
+      : kind === "reminder"
       ? await sendAppointmentReminderEmail(data)
       : kind === "cancellation"
         ? await sendAppointmentCancellationEmail(data)

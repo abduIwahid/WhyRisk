@@ -91,6 +91,15 @@ export default function AppointmentsPage() {
       setActionError("That appointment could not be updated. Please try again.")
     } else {
       setAppointments((prev) => prev.map((a) => (a.id === id ? { ...a, status } : a)))
+      // Completed visit: ask the patient for feedback by email.
+      // Fire-and-forget — email problems never block the status change.
+      if (status === "Completed") {
+        fetch("/api/appointments/notify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ appointmentId: id, kind: "feedback" }),
+        }).catch(() => {})
+      }
     }
     setUpdatingId(null)
   }

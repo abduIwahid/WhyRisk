@@ -26,6 +26,7 @@ export interface AppointmentEmailData {
   patientEmail: string
   doctorName: string
   doctorSpecialty?: string | null
+  doctorId?: string | null
   scheduledAt: string
   status: string
   reason?: string | null
@@ -110,7 +111,7 @@ function esc(v: string): string {
 }
 
 /** Branded, mobile-friendly HTML shell with the WhyRisk signature block. */
-function appointmentHtml(data: AppointmentEmailData, heading: string, intro: string): string {
+function appointmentHtml(data: AppointmentEmailData, heading: string, intro: string, cta?: { label: string; href: string; note: string }): string {
   const rows: [string, string][] = [
     ["Patient", data.patientName],
     ["Doctor", doctorDisplayName(data.doctorName)],
@@ -131,8 +132,8 @@ function appointmentHtml(data: AppointmentEmailData, heading: string, intro: str
     <h1 style="margin:0 0 8px;font-size:20px;color:#0f172a">${esc(heading)}</h1>
     <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#334155">${esc(intro)}</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e2e8f0;border-radius:12px;border-collapse:separate;overflow:hidden">${table}</table>
-    <p style="margin:20px 0 0;font-size:13px;line-height:1.6;color:#475569">To change or cancel this appointment, sign in to WhyRisk and open your appointments.</p>
-    <a href="https://whyrisk.vercel.app/patient/appointments" style="display:inline-block;margin-top:16px;background:#0e5a6d;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;padding:12px 22px;border-radius:10px">View my appointments</a>
+    <p style="margin:20px 0 0;font-size:13px;line-height:1.6;color:#475569">${esc(cta?.note ?? "To change or cancel this appointment, sign in to WhyRisk and open your appointments.")}</p>
+    <a href="${esc(cta?.href ?? "https://whyrisk.vercel.app/patient/appointments")}" style="display:inline-block;margin-top:16px;background:#0e5a6d;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;padding:12px 22px;border-radius:10px">${esc(cta?.label ?? "View my appointments")}</a>
   </div>
   <div style="border-top:1px solid #e2e8f0;padding:20px 28px;background:#f8fafc">
     <div style="font-size:15px;font-weight:800;color:#0e5a6d">WhyRisk</div>
@@ -211,6 +212,38 @@ export async function sendAppointmentCancellationEmail(data: AppointmentEmailDat
   )
   return sendEmail(data.patientEmail, "Your WhyRisk appointment was cancelled", lines.join("\n"), {
     html: appointmentHtml(data, "Appointment cancelled", `Hello ${data.patientName}, your appointment has been cancelled.`),
+  })
+}
+
+/** Sent to the patient after the appointment is marked completed. */
+export async function sendAppointmentFeedbackEmail(data: AppointmentEmailData): Promise<boolean> {
+  const feedbackUrl = data.doctorId
+    ? `https://whyrisk.vercel.app/patient/doctors/${data.doctorId}`
+    : "https://whyrisk.vercel.app/patient/appointments"
+  const lines = [
+    `Hello ${data.patientName},`,
+    "",
+    `Thank you for visiting ${doctorDisplayName(data.doctorName)}. Your appointment is now completed.`,
+    "",
+    `Patient: ${data.patientName}`,
+    `Doctor: ${doctorDisplayName(data.doctorName)}`,
+  ]
+  if (data.doctorSpecialty) lines.push(`Specialization: ${data.doctorSpecialty}`)
+  lines.push(
+    `When: ${formatWhen(data.scheduledAt)}`,
+    `Status: ${data.status}`,
+    "",
+    "How was your experience? Please rate your doctor and share your feedback — it helps other patients and helps us improve WhyRisk.",
+    `Share your feedback: ${feedbackUrl}`,
+    SIGNATURE_TEXT
+  )
+  return sendEmail(data.patientEmail, "How was your appointment? — WhyRisk", lines.join("\n"), {
+    html: appointmentHtml(
+      data,
+      "Thank you for your visit",
+      `Hello ${data.patientName}, thank you for visiting ${doctorDisplayName(data.doctorName)}. Your appointment is now completed. How was your experience? Please rate your doctor and share your feedback — it helps other patients and helps us improve WhyRisk.`,
+      { label: "Rate & share feedback", href: feedbackUrl, note: "Tap below to rate your doctor and share your feedback. It takes less than a minute." }
+    ),
   })
 }
 

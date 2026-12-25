@@ -146,8 +146,8 @@ export function LandingHero() {
 
           <div data-hero-item>
             <p className="mb-12 max-w-2xl text-pretty font-mono text-base leading-relaxed text-muted-foreground md:text-lg">
-              A trained LightGBM model estimates a patient&rsquo;s diabetes risk from 21 health
-              indicators, and shows the reasons behind every score. No black box. No invented
+              Trained LightGBM models estimate a patient&rsquo;s diabetes, heart disease and kidney
+              risk from everyday health indicators, and show the reasons behind every score. No black box. No invented
               numbers.
             </p>
           </div>

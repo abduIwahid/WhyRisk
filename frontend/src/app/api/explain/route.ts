@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { mlServiceFetch } from "@/lib/ml-service"
 import { createClient } from "@/lib/supabase/server"
-import { validateMLPayload } from "@/lib/validate-ml-payload"
+import { validateDiseasePayload } from "@/lib/validate-ml-payload"
 import { checkRateLimit, rateLimitBody } from "@/lib/rate-limit"
 
 const UNAVAILABLE = {
@@ -77,14 +77,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "We couldn't read that request. Please try again." }, { status: 400 })
   }
 
-  const validated = validateMLPayload(payload)
+  const validated = validateDiseasePayload(payload)
   if (!validated.ok) {
     return NextResponse.json({ error: validated.error }, { status: 400 })
   }
 
   let response: Response | null
   try {
-    response = await mlServiceFetch("/explain", {
+    response = await mlServiceFetch(validated.disease === "diabetes" ? "/explain" : `/explain/${validated.disease}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(validated.value),

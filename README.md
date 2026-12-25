@@ -16,17 +16,27 @@ web application, a FastAPI machine-learning service, and a Supabase
 
 What is actually implemented and served today:
 
-- **One trained model.** The ML service trains and serves a single model:
-  **diabetes risk** (LightGBM, **AUC-ROC 0.8222** on a stratified
-  held-out test split of the balanced 70,692-record dataset; because the
-  split is 50/50 this is not comparable to performance on a real-world
-  population) on the CDC BRFSS 2015 health-indicators dataset. Logistic
-  Regression, Random Forest, and XGBoost were benchmarked against it,
-  with MLflow experiment tracking.
-- **SHAP explanations** for that model's predictions, served by the ML
-  service (`/explain`), and a disclosure on each prediction of which of
-  the 21 model inputs were recorded and which used documented population
-  defaults.
+- **Three trained models.** The ML service trains and serves three
+  LightGBM models, each a screening aid, not a diagnosis:
+  - **Diabetes risk** — **AUC-ROC 0.8222** on a stratified held-out test
+    split of the balanced 70,692-record CDC BRFSS 2015 health-indicators
+    dataset (21 features); because the split is 50/50 this is not
+    comparable to performance on a real-world population. Logistic
+    Regression, Random Forest, and XGBoost were benchmarked against it,
+    with MLflow experiment tracking.
+  - **Heart disease risk** — **AUC-ROC 0.8385** on a held-out test split
+    of the CDC BRFSS 2020 dataset (319,795 records, 16 features).
+  - **Chronic kidney disease risk** — trained on the UCI Chronic Kidney
+    Disease dataset, **only 400 records from a single hospital**
+    (15 features, mostly lab values). Its held-out AUC-ROC was 1.00, but
+    that was measured on just 100 test records from the same small
+    dataset: it must not be read as 100% real-world accuracy, and the
+    model has not been externally validated. Treat its scores with
+    extra caution.
+- **SHAP explanations** for the models' predictions, served by the ML
+  service (`/explain`), and a disclosure on each diabetes prediction of
+  which of the 21 model inputs were recorded and which used documented
+  population defaults.
 - **A symptom checker** in the frontend that is a **rule-based
   heuristic**, and is labelled as such in the UI. It is not a trained
   model.
@@ -34,10 +44,10 @@ What is actually implemented and served today:
   role-based access (patient / doctor / admin) enforced by Next.js
   middleware and Supabase RLS (106 policies across the migrations).
 
-What is **not** implemented yet: trained models for heart disease,
-chronic kidney disease, stroke, liver disease, breast cancer, and
-hypertension. Those six are roadmap items. The data model and parts of
-the UI refer to them, but no model exists for them today.
+What is **not** implemented yet: trained models for stroke, liver
+disease, breast cancer, and hypertension. Those four are roadmap
+items. The data model and parts of the UI refer to them, but no model
+exists for them today.
 
 The public demo is live at https://whyrisk.vercel.app, with the ML
 service at https://whyrisk-ml-abdu1wahid.vercel.app. This repository
@@ -53,7 +63,8 @@ frontend/    Next.js 14 (App Router) + Tailwind CSS + shadcn/ui
                service-role key
 ml-service/  FastAPI + scikit-learn / LightGBM
              - /predict, /explain, /model-status, /drift-status, /retrain
-             - loads its model artifact from models/production/
+             - serves the diabetes, heart disease and kidney models;
+               loads its model artifacts from models/production/
 supabase/    PostgreSQL schema via migrations, RLS policies, seed SQL,
              and one Edge Function (send-alert). The Edge Function is
              currently not invoked by the frontend - the Next.js API
@@ -77,20 +88,30 @@ scripts/                  Windows quick-start launchers for local dev
 docs/Case Study #U2013 ML-003.pdf   the internship case study for this project
 ```
 
-## The model
+## The models
 
-| | |
-| --- | --- |
-| Task | Diabetes risk (binary classification) |
-| Dataset | CDC BRFSS 2015 - `diabetes_binary_5050split_health_indicators_BRFSS2015.csv` (50/50 split, 70,692 rows, 21 features, target `Diabetes_binary`) |
-| Candidates | Logistic Regression, Random Forest, XGBoost, LightGBM |
-| Selected | LightGBM - AUC-ROC 0.8222 (stratified 80/20 split, AUC on the test set) |
-| Tracking | MLflow (experiment `MediSight_Diabetes_Prediction`) |
-| Artifact | `ml-service/models/production/model.joblib` + `model_metadata.json` (gitignored, produced by training) |
-| Explanations | SHAP values per prediction, served by `/explain` |
+All three are binary-classification LightGBM models served by the ML
+service, each with SHAP values per prediction from `/explain`. Every
+score is a screening estimate, not a diagnosis.
 
-The 0.8222 AUC-ROC figure is for the diabetes task only. It does not
-generalise to other conditions.
+| Model | Dataset | Records | Features | Held-out AUC-ROC |
+| --- | --- | --- | --- | --- |
+| Diabetes | CDC BRFSS 2015 - `diabetes_binary_5050split_health_indicators_BRFSS2015.csv` (50/50 split, target `Diabetes_binary`) | 70,692 | 21 | 0.8222 (stratified 80/20 split) |
+| Heart disease | CDC BRFSS 2020 | 319,795 | 16 | 0.8385 |
+| Chronic kidney disease | UCI Chronic Kidney Disease (single hospital) | 400 | 15 | 1.00 on a 100-record test split - see caveat below |
+
+Diabetes model selection benchmarked Logistic Regression, Random
+Forest, XGBoost and LightGBM, tracked in MLflow (experiment
+`MediSight_Diabetes_Prediction`); trained artifacts land in
+`ml-service/models/production/` (gitignored, produced by training).
+
+Each AUC-ROC figure describes its own task only and does not generalise
+to the other conditions. Two caveats matter: the diabetes figure comes
+from a balanced 50/50 test split, so it is not comparable to performance
+on a real-world population; and the kidney figure comes from only 100
+held-out records drawn from the same 400-record, single-hospital
+dataset, so a perfect score there is expected to flatter the model and
+is not evidence of perfect performance on new patients.
 
 ## Setup
 
@@ -144,7 +165,12 @@ Three requirements files, all exactly pinned: `requirements.txt`
 database driver, for training), `requirements-dev.txt` (adds pytest,
 for the test suite).
 
-Download and derive the dataset (no account needed - the script pulls
+The dataset and training steps below cover the diabetes pipeline; the
+heart disease and kidney models are trained from the CDC BRFSS 2020 and
+UCI Chronic Kidney Disease datasets respectively (see "The models"
+above for sizes and measured performance).
+
+Download and derive the diabetes dataset (no account needed - the script pulls
 the canonical UCI file, dataset 891 "CDC Diabetes Health Indicators",
 and derives the balanced 50/50 BRFSS 2015 CSV with a fixed seed):
 
@@ -221,7 +247,7 @@ in the pack are fictional demo personas created for this project.
 | Method | Endpoint | Auth | Description |
 | --- | --- | --- | --- |
 | GET | `/` | no | Health check |
-| POST | `/predict` | API key | Diabetes risk prediction |
+| POST | `/predict` | API key | Diabetes, heart disease or kidney risk prediction |
 | POST | `/explain` | API key | SHAP explanation for a prediction |
 | GET | `/model-status` | no | Loaded model and metadata |
 | GET | `/drift-status` | API key | Data-drift status (PSI) |
@@ -233,16 +259,26 @@ is unset, the service runs in an explicitly logged **dev mode** with no
 authentication - never deploy it that way.
 
 **Response contract for `/predict`.** `probability` is the model's own
-`predict_proba` probability of diabetes - that probability is the risk
+`predict_proba` probability of the requested condition - that probability is the risk
 score. `confidence` is the probability the model assigns to the class it
 predicted, `max(p, 1 - p)`, derived directly from `predict_proba`; it is
 not a calibrated accuracy estimate. `severity` bands the probability
 (Low < 0.2, Moderate < 0.5, High < 0.8, Critical otherwise).
 
-**Inputs and errors.** Request fields are the 21 BRFSS 2015 features,
-range-validated against their BRFSS coding (binary indicators 0/1,
-`GenHlth` 1-5, `MentHlth`/`PhysHlth` 0-30, `Age` 1-13, `Education` 1-6,
-`Income` 1-8, `BMI` 10-80); out-of-range input returns a clean 422.
+**Inputs and errors.** `/predict` and `/explain` accept either the
+legacy flat diabetes payload or `{ "disease": "diabetes" | "heart" |
+"kidney", "features": { ... } }`. Diabetes fields are the 21 BRFSS 2015
+features, range-validated against their BRFSS coding (binary indicators
+0/1, `GenHlth` 1-5, `MentHlth`/`PhysHlth` 0-30, `Age` 1-13, `Education`
+1-6, `Income` 1-8, `BMI` 10-80). Heart fields are the 16 BRFSS 2020
+features (`BMI` 10-80, binary `Smoking`/`AlcoholDrinking`/`Stroke`/
+`DiffWalking`/`Sex`/`PhysicalActivity`/`Asthma`/`KidneyDisease`/
+`SkinCancer`, `PhysicalHealth`/`MentalHealth` 0-30, `AgeCategory` 1-13,
+`Diabetic` 0-2, `GenHealth` 1-5, `SleepTime` 1-24). Kidney fields are
+the 15 UCI CKD features (`age` 1-120, `bp` 40-200 diastolic, `sg`
+1.0-1.03, `al`/`su` 0-5, `bgr` 20-600, `bu` 1-400, `sc` 0.2-20, `hemo`
+3-20, binary `htn`/`dm`/`cad`/`appet`/`pe`/`ane`). Out-of-range input
+returns a clean 422.
 Missing or wrong API key: 401. No model artifact loaded: 503 on
 `/predict` and `/explain`. Unexpected failures return a generic 500 -
 internal exception details are logged server-side only, never sent to

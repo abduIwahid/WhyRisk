@@ -112,7 +112,7 @@ export function FeatureBento() {
           index={2}
           icon={ShieldCheck}
           title="Honest by design"
-          description="One trained model today. Everything else is labelled roadmap. This site never dresses up a guess as a prediction."
+          description="Three trained models today: diabetes, heart disease and kidney. Everything else is labelled roadmap. This site never dresses up a guess as a prediction."
         >
           <ul className="mt-6 space-y-2.5 font-mono text-[13px] text-foreground/80">
             <li className="flex items-center gap-3">
@@ -124,8 +124,12 @@ export function FeatureBento() {
               SHAP explanation stored per prediction
             </li>
             <li className="flex items-center gap-3">
-              <span className="h-[18px] w-[18px] border border-foreground/40" />
-              Heart disease: roadmap, labelled
+              <span className="flex h-[18px] w-[18px] items-center justify-center bg-primary text-[11px] font-bold text-primary-foreground">✓</span>
+              Heart disease model: trained &amp; live
+            </li>
+            <li className="flex items-center gap-3">
+              <span className="flex h-[18px] w-[18px] items-center justify-center bg-primary text-[11px] font-bold text-primary-foreground">✓</span>
+              Kidney model: trained &amp; live, small dataset
             </li>
             <li className="flex items-center gap-3">
               <span className="h-[18px] w-[18px] border border-foreground/40" />

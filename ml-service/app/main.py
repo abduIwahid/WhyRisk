@@ -7,6 +7,7 @@ import sys
 import threading
 from contextlib import asynccontextmanager
 from datetime import datetime
+from typing import List, Optional
 
 import joblib
 import numpy as np
@@ -35,7 +36,7 @@ MODEL_PATH = os.path.join(MODEL_DIR, "model.joblib")
 METADATA_PATH = os.path.join(MODEL_DIR, "model_metadata.json")
 
 # The service ships exactly one trained model today (see README "honest scope").
-DISEASE_SCOPE = ["Diabetes"]
+DISEASE_SCOPE = ["Diabetes", "Heart Disease", "Chronic Kidney Disease"]
 
 # Global state for retraining status (mutated under _status_lock)
 retraining_status = {
@@ -82,6 +83,7 @@ async def lifespan(app: FastAPI):
             "deploying this service anywhere reachable."
         )
     load_production_model()
+    _load_extra_models()
     yield
 
 # Interactive docs are opt-in (ML_ENABLE_DOCS=1, local development):
@@ -102,7 +104,7 @@ app = FastAPI(
 # -- CORS -- origins are explicit and configurable. A wildcard subdomain
 # entry used to sit here as a literal string; Starlette never expands
 # wildcards in allow_origins, so it never matched anything.
-def _allowed_origins() -> list[str]:
+def _allowed_origins() -> List[str]:
     raw = os.environ.get("ALLOWED_ORIGINS", "http://localhost:3000")
     return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
@@ -143,7 +145,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 # Protected routes require the X-API-Key header to match ML_SERVICE_API_KEY.
 # If the variable is unset the service runs in an explicit, loudly-logged dev
 # mode (see lifespan) so local development and tests keep working.
-def require_api_key(x_api_key: str | None = Header(default=None, alias="X-API-Key")) -> None:
+def require_api_key(x_api_key: Optional[str] = Header(default=None, alias="X-API-Key")) -> None:
     expected = os.environ.get("ML_SERVICE_API_KEY")
     if not expected:
         # Fail closed in production (audit 03, fix #3): on Vercel, or
@@ -344,6 +346,91 @@ def explain(payload: PatientFeatures):
         clinical_explanation=explanation_text
     )
 
+
+
+# -- Additional disease models (heart, kidney) ------------------------------
+# Same contract as diabetes: /predict/{disease} and /explain/{disease}
+# with a flat numeric feature object. Artifacts live beside the diabetes
+# model in MODEL_DIR as {disease}_model.joblib + {disease}_metadata.json.
+EXTRA_DISEASES = {
+    "heart": {
+        "label": "Heart Disease",
+        "ranges": {"BMI":(10,80),"PhysicalHealth":(0,30),"MentalHealth":(0,30),
+                   "AgeCategory":(1,13),"Diabetic":(0,2),"GenHealth":(1,5),"SleepTime":(1,24)},
+    },
+    "kidney": {
+        "label": "Chronic Kidney Disease",
+        "ranges": {"age":(1,120),"bp":(40,200),"sg":(1.0,1.03),"al":(0,5),"su":(0,5),
+                   "bgr":(20,600),"bu":(1,400),"sc":(0.2,20),"hemo":(3,20)},
+    },
+}
+_extra_models = {}
+
+def _load_extra_models():
+    for disease in EXTRA_DISEASES:
+        mp = os.path.join(MODEL_DIR, f"{disease}_model.joblib")
+        xp = os.path.join(MODEL_DIR, f"{disease}_metadata.json")
+        if os.path.exists(mp) and os.path.exists(xp):
+            try:
+                mdl = joblib.load(mp)
+                meta = json.load(open(xp, encoding="utf-8"))
+                _extra_models[disease] = {"model": mdl, "metadata": meta,
+                                          "explainer": shap.TreeExplainer(mdl),
+                                          "features": meta["features"]}
+                logger.info("Loaded %s model (AUC: %.4f)", disease, meta["metrics"]["auc_roc"])
+            except Exception:
+                logger.exception("Error loading %s model", disease)
+
+def _extra_frame(disease: str, payload: dict) -> pd.DataFrame:
+    entry = _extra_models.get(disease)
+    if entry is None:
+        raise HTTPException(status_code=503, detail="Model is not loaded.")
+    ranges = EXTRA_DISEASES[disease]["ranges"]
+    medians = entry["metadata"].get("medians", {})
+    row = {}
+    for feat in entry["features"]:
+        raw = payload.get(feat, medians.get(feat))
+        if raw is None or isinstance(raw, bool) or not isinstance(raw, (int, float)):
+            raise HTTPException(status_code=422, detail=f"Feature {feat} must be a number.")
+        lo, hi = ranges.get(feat, (0, 1))
+        if not (lo <= float(raw) <= hi):
+            raise HTTPException(status_code=422, detail=f"Feature {feat} is outside its valid range.")
+        row[feat] = [float(raw)]
+    return pd.DataFrame(row)
+
+@app.post("/predict/{disease}", response_model=PredictionResponse, dependencies=[Depends(require_api_key)])
+def predict_disease(disease: str, payload: dict):
+    if disease not in EXTRA_DISEASES:
+        raise HTTPException(status_code=404, detail="Unknown disease model.")
+    df = _extra_frame(disease, payload)
+    mdl = _extra_models[disease]["model"]
+    prob = float(mdl.predict_proba(df)[0, 1])
+    return PredictionResponse(probability=prob, prediction=int(prob >= 0.5),
+        severity=get_severity(prob), confidence=predicted_class_probability(prob),
+        model_version=_extra_models[disease]["metadata"].get("version", "1.0.0"))
+
+@app.post("/explain/{disease}", response_model=ExplanationResponse, dependencies=[Depends(require_api_key)])
+def explain_disease(disease: str, payload: dict):
+    if disease not in EXTRA_DISEASES:
+        raise HTTPException(status_code=404, detail="Unknown disease model.")
+    df = _extra_frame(disease, payload)
+    entry = _extra_models[disease]
+    shap_vals = entry["explainer"](df)
+    if len(shap_vals.values.shape) == 3:
+        raw = shap_vals.values[0, :, 1].tolist(); base = float(shap_vals.base_values[0, 1])
+    else:
+        raw = shap_vals.values[0].tolist(); base = float(shap_vals.base_values[0])
+    shap_dict = {f: float(v) for f, v in zip(entry["features"], raw)}
+    top = sorted(shap_dict.items(), key=lambda x: abs(x[1]), reverse=True)[:4]
+    up = [f for f, v in top if v > 0.01]; down = [f for f, v in top if v < -0.01]
+    parts = []
+    if up: parts.append("the factors weighing most toward a higher score were " + ", ".join(up))
+    if down: parts.append("the factors weighing toward a lower score were " + ", ".join(down))
+    text = ("For this assessment, " + " and ".join(parts) +
+            ". These are associations in the training data, not proven causes.") if parts else \
+           "No single factor weighed heavily on this score."
+    return ExplanationResponse(shap_values=shap_dict, base_value=base, clinical_explanation=text)
+
 def _set_retraining_status(**updates) -> None:
     with _status_lock:
         retraining_status.update(updates)
@@ -397,6 +484,7 @@ def model_status():
         "metrics": metadata["metrics"],
         "last_trained": metadata["last_trained"],
         "diseases": DISEASE_SCOPE,
+        "extra_models": {d: {"loaded": d in _extra_models, "metrics": _extra_models[d]["metadata"]["metrics"], "records": _extra_models[d]["metadata"]["records"], "dataset": _extra_models[d]["metadata"]["dataset"]} for d in EXTRA_DISEASES if d in _extra_models},
         "retraining_error": retraining_status["error"]
     }
 

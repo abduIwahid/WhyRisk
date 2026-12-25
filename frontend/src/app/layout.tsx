@@ -30,7 +30,7 @@ const quicksandMono = Quicksand({
 });
 
 const description =
-  "Diabetes risk prediction with explainable machine learning, every score shows its reasons.";
+  "Diabetes, heart disease and kidney risk prediction with explainable machine learning, every score shows its reasons.";
 
 export const viewport: Viewport = {
   themeColor: "#05668D",

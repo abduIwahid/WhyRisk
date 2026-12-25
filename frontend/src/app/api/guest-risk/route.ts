@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { mlServiceFetch } from "@/lib/ml-service"
-import { validateMLPayload } from "@/lib/validate-ml-payload"
+import { validateDiseasePayload } from "@/lib/validate-ml-payload"
 import { checkRateLimit, rateLimitBody, clientIp } from "@/lib/rate-limit"
 
 const UNAVAILABLE = {
@@ -8,7 +8,7 @@ const UNAVAILABLE = {
 }
 
 /**
- * Public, unauthenticated diabetes risk check for the landing page.
+ * Public, unauthenticated risk check (diabetes, heart disease, kidney) for the landing page.
  *
  * Same model, same validation, same honesty rules as /api/predict —
  * the differences are the ones being a guest implies:
@@ -52,14 +52,14 @@ export async function POST(request: Request) {
     )
   }
 
-  const validated = validateMLPayload(payload)
+  const validated = validateDiseasePayload(payload)
   if (!validated.ok) {
     return NextResponse.json({ error: validated.error }, { status: 400 })
   }
 
   let response: Response | null
   try {
-    response = await mlServiceFetch("/predict", {
+    response = await mlServiceFetch(validated.disease === "diabetes" ? "/predict" : `/predict/${validated.disease}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(validated.value),

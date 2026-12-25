@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   // to a title that already starts with the brand name.
   title: { absolute: "WhyRisk: Know your risk. See exactly why." },
   description:
-    "WhyRisk estimates diabetes risk with a trained machine-learning model and shows the reasons behind the score, SHAP explanations, stored per prediction.",
+    "WhyRisk estimates diabetes, heart disease and chronic kidney disease risk with trained machine-learning models and shows the reasons behind each score, SHAP explanations, stored per prediction.",
   alternates: { canonical: "/welcome" },
   openGraph: {
     // Restated in full (QA Round 3, SEO H1): Next REPLACES the
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     url: "/welcome",
     title: "WhyRisk: Know your risk. See exactly why.",
     description:
-      "Diabetes risk prediction with explainable machine learning, every score shows its reasons.",
+      "Diabetes, heart disease and kidney risk prediction with explainable machine learning, every score shows its reasons.",
     images: [
       {
         url: "/og-card.png",
@@ -52,7 +52,7 @@ const jsonLd = {
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
   url: "https://whyrisk.vercel.app/welcome",
   description:
-    "Diabetes risk prediction with explainable machine learning, every score shows its reasons.",
+    "Diabetes, heart disease and kidney risk prediction with explainable machine learning, every score shows its reasons.",
 }
 
 /* ------------------------------------------------------------------ */
@@ -66,27 +66,28 @@ const jsonLd = {
 /*  palette he selected, never the template's lime/dark.               */
 /*                                                                     */
 /*  Every number on this page is a verified project fact (see the      */
-/*  README): one trained diabetes model, its held-out AUC-ROC, the     */
-/*  BRFSS 2015 dataset, and a SHAP explanation stored per prediction.  */
-/*  Nothing else is claimed.                                           */
+/*  README): three trained models (diabetes, heart disease, chronic   */
+/*  kidney disease), their held-out AUC-ROC figures and dataset       */
+/*  sizes — including the kidney model's small-data caveat — and a    */
+/*  SHAP explanation stored per prediction. Nothing else is claimed.  */
 /* ------------------------------------------------------------------ */
 
 const FACTS = [
   {
+    value: "3",
+    text: "Trained models in production: diabetes, heart disease and chronic kidney disease, each a screening aid, not a diagnosis",
+  },
+  {
     value: "0.8222",
-    text: "AUC-ROC of the diabetes model on a held-out test split of the balanced dataset, the only accuracy figure we claim",
+    text: "AUC-ROC of the diabetes model on a held-out test split of the balanced CDC BRFSS 2015 dataset (70,692 records)",
   },
   {
-    value: "1",
-    text: "Trained model in production. Six more conditions are on the roadmap, labelled as such",
+    value: "0.8385",
+    text: "AUC-ROC of the heart disease model on a held-out test split of the CDC BRFSS 2020 dataset (319,795 records)",
   },
   {
-    value: "21",
-    text: "Health indicators per assessment, from the CDC BRFSS 2015 dataset (balanced training file: 70,692 records)",
-  },
-  {
-    value: "SHAP",
-    text: "Predictions ship with a SHAP explanation, each score shows the factors behind it",
+    value: "400",
+    text: "Records behind the kidney model (UCI CKD, a single hospital). Its held-out AUC was 1.00 on just 100 test records, so treat that score with extra caution",
   },
 ]
 
@@ -134,8 +135,9 @@ export default function WelcomePage() {
             sub="No account · nothing saved"
           />
           <p className="mx-auto -mt-6 mb-10 max-w-[640px] text-center text-[15.5px] leading-relaxed text-foreground/80">
-            Answer the same questions a care team would ask, and the trained diabetes model scores
-            them, the same model, not a demo imitation.
+            Pick diabetes, heart disease or kidney, answer the same questions a care team would
+            ask, and the trained model for that condition scores them, the same models, not a demo
+            imitation.
           </p>
           <SlideIn direction="up">
             <GuestRiskCheck />
@@ -161,6 +163,8 @@ export default function WelcomePage() {
               <ul className="mt-2 text-[14.5px]">
                 {[
                   ["Diabetes risk model (LightGBM)", "Trained", "bg-[#E2F0E6] text-[#1E7A46]"],
+                  ["Heart disease model (LightGBM)", "Trained", "bg-[#E2F0E6] text-[#1E7A46]"],
+                  ["Chronic kidney disease model (LightGBM, small dataset)", "Trained", "bg-[#E2F0E6] text-[#1E7A46]"],
                   ["SHAP explanations", "Stored per prediction", "bg-[#E2F0E6] text-[#1E7A46]"],
                   ["Symptom screening", "Rule-based, labelled", "bg-[#FDF0DC] text-[#A85008]"],
                   ["Patient / doctor portals & appointments", "Live", "bg-[#E2F0E6] text-[#1E7A46]"],
@@ -176,9 +180,7 @@ export default function WelcomePage() {
               <h3 className="font-mono text-xs font-bold uppercase tracking-widest text-muted-foreground">On the roadmap</h3>
               <ul className="mt-2 text-[14.5px]">
                 {[
-                  "Heart disease model",
                   "Stroke model",
-                  "Chronic kidney disease model",
                   "Hypertension model",
                   "Asthma & COPD models",
                 ].map((label) => (

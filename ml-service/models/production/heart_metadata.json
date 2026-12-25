@@ -1,0 +1,44 @@
+{
+  "disease": "heart",
+  "model_name": "LightGBM",
+  "version": "1.0.0",
+  "features": [
+    "BMI",
+    "Smoking",
+    "AlcoholDrinking",
+    "Stroke",
+    "PhysicalHealth",
+    "MentalHealth",
+    "DiffWalking",
+    "Sex",
+    "AgeCategory",
+    "Diabetic",
+    "PhysicalActivity",
+    "GenHealth",
+    "SleepTime",
+    "Asthma",
+    "KidneyDisease",
+    "SkinCancer"
+  ],
+  "dataset": "CDC BRFSS 2020 (Personal Key Indicators of Heart Disease)",
+  "records": 319795,
+  "positive_rate": 0.0856,
+  "metrics": {
+    "auc_roc": 0.8385,
+    "accuracy": 0.7378,
+    "recall": 0.7921,
+    "precision": 0.2172,
+    "f1": 0.3409,
+    "confusion_matrix": [
+      [
+        42851,
+        15633
+      ],
+      [
+        1138,
+        4337
+      ]
+    ]
+  },
+  "notes": "Self-reported coronary heart disease / MI. Race excluded from features. Screening aid, not diagnosis."
+}

@@ -105,7 +105,7 @@ export function LandingFooter() {
           <div className="relative z-10 flex items-center gap-3">
             <span className="h-2 w-2 animate-pulse rounded-full bg-[#F0F3BD] shadow-[0_0_8px_rgba(227,238,250,0.7)]" />
             <span className="font-mono text-xs uppercase tracking-widest text-[#F0F3BD]">
-              Model live: Diabetes v1
+              Models live: Diabetes · Heart · Kidney
             </span>
           </div>
           <div aria-hidden="true" className="hidden items-center gap-[2px] opacity-80 lg:flex">

@@ -162,6 +162,8 @@ export default function PatientDashboardPage() {
           .from("appointments")
           .select("id, scheduled_at, status, reason, created_at, doctor:doctor_id(full_name, specialty)")
           .eq("patient_id", user.id)
+          // Latest booked first, matching the appointments list.
+          .order("created_at", { ascending: false })
           .order("scheduled_at", { ascending: false })
           .limit(10),
         supabase

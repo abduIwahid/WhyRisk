@@ -40,12 +40,12 @@ export default function AppointmentsPage() {
   const load = async () => {
     setLoading(true)
     setLoadError(false)
-    // Newest first, explicitly capped (QA Round 2, cluster 30): this
-    // list was limit-less and oldest-first, so PostgREST silently
-    // truncated it at 1,000 rows with the newest appointments cut.
+    // Latest booked first (created_at desc), explicitly capped: the
+    // most recently created appointment always sits on top.
     const { data, error } = await supabase
       .from("appointments")
       .select("id, patient_id, scheduled_at, status, reason, notes, patient:patient_id(full_name, first_name, last_name, email, contact_number)")
+      .order("created_at", { ascending: false })
       .order("scheduled_at", { ascending: false })
       .limit(200)
     if (error) {

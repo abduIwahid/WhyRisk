@@ -51,9 +51,14 @@ export default function MyAppointmentsPage() {
       .select("id, doctor_id, scheduled_at, status, reason, doctor:doctor_id(full_name, specialty)")
       .eq("patient_id", user.id)
 
+    // Latest booked first in both tabs, so a just-booked appointment
+    // is always at the top of the list.
     query = tab === "upcoming"
-      ? query.gte("scheduled_at", now).order("scheduled_at", { ascending: true })
-      : query.lt("scheduled_at", now).order("scheduled_at", { ascending: false })
+      ? query.gte("scheduled_at", now)
+      : query.lt("scheduled_at", now)
+    query = query
+      .order("created_at", { ascending: false })
+      .order("scheduled_at", { ascending: false })
 
     // A failed load is NOT "no appointments" (QA Round 3, states F-02):
     // a patient told they have nothing booked may simply not attend.

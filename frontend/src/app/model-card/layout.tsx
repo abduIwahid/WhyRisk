@@ -4,7 +4,7 @@ import type { Metadata } from "next"
 export const metadata: Metadata = {
   title: "Model card",
   description:
-    "What WhyRisk's diabetes model is, the data it was trained and measured on, its live service status, and what it does not do.",
+    "What WhyRisk's diabetes, heart disease and kidney models are, the data they were trained and measured on, its live service status, and what it does not do.",
   alternates: { canonical: "/model-card" },
   openGraph: {
     // Restated in full (QA Round 3, SEO H1) — see welcome/page.tsx.
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     url: "/model-card",
     title: "Model card: WhyRisk",
     description:
-      "The diabetes model's dataset, measured performance, live service status, and limitations, stated in full.",
+      "The three models' datasets, measured performance, live service status, and limitations, stated in full.",
     images: [
       {
         url: "/og-card.png",

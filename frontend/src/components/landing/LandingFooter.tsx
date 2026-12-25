@@ -55,7 +55,7 @@ export function LandingFooter() {
               Risk, explained.
             </h3>
             <p className="mb-8 max-w-md text-sm leading-relaxed text-white/85">
-              An experimental clinical decision-support tool: a trained diabetes model whose every
+              An experimental clinical decision-support tool: trained diabetes, heart disease and kidney models whose every
               score shows its reasons, in plain language.
             </p>
             <Magnetic strength={0.32} max={8}>

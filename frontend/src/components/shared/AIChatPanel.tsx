@@ -201,7 +201,7 @@ function generateLocalResponse(message: string, patientContext: string, modelSta
     return `To cancel an appointment, open **My Appointments** in the patient portal and use the Cancel option on that appointment. If no cancel option is shown, contact hospital reception and they will cancel it for you. To book again, use the **Book Appointment** page and choose a doctor and time.`
   }
   if (!patientContext && /what is this (website|site)|website.*for|kis kaam/.test(q)) {
-    return `${greeted ? "Wa alaikum assalam. " : ""}This is **WhyRisk**, a clinical decision-support platform. It estimates a patient's diabetes risk and uses SHAP to show exactly why: which factors raise the risk and which lower it. Doctors manage patients, records, alerts and a Risk Queue here, and can ask me questions grounded in a selected patient's data.`
+    return `${greeted ? "Wa alaikum assalam. " : ""}This is **WhyRisk**, a clinical decision-support platform. It estimates a patient's diabetes, heart disease and kidney risk and uses SHAP to show exactly why: which factors raise the risk and which lower it. Doctors manage patients, records, alerts and a Risk Queue here, and can ask me questions grounded in a selected patient's data.`
   }
 
   if (patientContext) {
@@ -648,7 +648,7 @@ export function AIChatPanel({ patientId, compact, canUsePatientContext: canUsePr
           <span>AI-generated insights. Please verify with clinical judgment.</span>
         </div>
         <p className="w-full text-center text-xs text-muted-foreground">
-          Your messages are sent to Google Gemini to generate answers. Patient context is sent only when you select a patient, and a patient-panel summary only when your question asks about your panel or highest-risk patients. Verify all responses clinically before use.
+          Your messages are sent to Groq (with Google Gemini as fallback) to generate answers. Patient context is sent only when you select a patient, and a patient-panel summary only when your question asks about your panel or highest-risk patients. Verify all responses clinically before use.
         </p>
       </CardFooter>
     </Card>

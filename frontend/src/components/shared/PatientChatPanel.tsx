@@ -786,7 +786,7 @@ export function PatientChatPanel({ compact }: { compact?: boolean } = {}) {
           </Button>
         </Link>
         <p className="w-full text-center text-xs text-muted-foreground">
-          Your messages are sent to Google Gemini to generate answers. Please verify anything important with a doctor.
+          Your messages are sent to Groq (with Google Gemini as fallback) to generate answers. Please verify anything important with a doctor.
         </p>
       </CardFooter>
       {booked && (

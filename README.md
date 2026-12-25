@@ -53,23 +53,134 @@ The public demo is live at https://whyrisk.vercel.app, with the ML
 service at https://whyrisk-ml-abdu1wahid.vercel.app. This repository
 (https://github.com/abduIwahid/WhyRisk) is the source of truth.
 
-## Architecture
+## System architecture
 
-```text
-frontend/    Next.js 14 (App Router) + Tailwind CSS + shadcn/ui
-             - browser UI, auth flows, server-side API routes (src/app/api/)
-             - calls the ML service server-side; uses Supabase with the
-               anon key (RLS enforced) and, in admin routes only, the
-               service-role key
-ml-service/  FastAPI + scikit-learn / LightGBM
-             - /predict, /explain, /model-status, /drift-status, /retrain
-             - serves the diabetes, heart disease and kidney models;
-               loads its model artifacts from models/production/
-supabase/    PostgreSQL schema via migrations, RLS policies, seed SQL,
-             and one Edge Function (send-alert). The Edge Function is
-             currently not invoked by the frontend - the Next.js API
-             routes do that work.
+WhyRisk is three cooperating services. The browser only ever talks to the
+Next.js app; the ML service and the database sit behind server-side API
+routes, so model artifacts, API keys and privileged database access never
+reach the client.
+
+```mermaid
+flowchart TD
+    subgraph Users
+        P[Patient]
+        D[Doctor]
+        A[Admin]
+        G[Guest - risk check]
+    end
+
+    subgraph Vercel["Vercel - whyrisk project"]
+        FE["Next.js 14 frontend<br/>welcome / dashboards / patient portal"]
+        API["Server API routes<br/>/api/predict · /api/explain<br/>/api/guest-risk · /api/chat<br/>/api/appointments"]
+        MW["Session middleware<br/>role gating: patient / doctor / admin"]
+    end
+
+    subgraph ML["Vercel - whyrisk-ml project"]
+        FAST["FastAPI ML service<br/>API-key protected"]
+        M1["Diabetes model<br/>LightGBM · AUC 0.8222"]
+        M2["Heart disease model<br/>LightGBM · AUC 0.8385"]
+        M3["Kidney disease model<br/>LightGBM · small-data caveat"]
+        SHAP["SHAP explainer<br/>per-prediction reasons"]
+        FAST --> M1
+        FAST --> M2
+        FAST --> M3
+        FAST --> SHAP
+    end
+
+    subgraph SB["Supabase"]
+        AUTH["Auth<br/>hashed passwords"]
+        DB[("PostgreSQL<br/>profiles · predictions · appointments<br/>alerts · labs · vitals")]
+        RLS["Row Level Security<br/>patient sees own rows<br/>doctor sees assigned patients"]
+        AUTH --> DB
+        RLS --- DB
+    end
+
+    subgraph LLM["AI assistant providers"]
+        GROQ["Groq - primary<br/>fast Roman Urdu / Urdu / English"]
+        GEM["Google Gemini - fallback"]
+    end
+
+    P --> FE
+    D --> FE
+    A --> FE
+    G --> FE
+    FE --> MW
+    MW --> API
+    API -->|"predict + explain<br/>{disease, features}"| FAST
+    API -->|"anon key, RLS enforced"| DB
+    API -->|"chat + in-chat booking"| GROQ
+    GROQ -.->|"on failure"| GEM
+    FAST -->|"risk score + SHAP reasons"| API
+    API -->|"score, explanation,<br/>saved to history"| FE
 ```
+
+### Components
+
+| Component | Technology | Responsibility |
+| --- | --- | --- |
+| Web frontend | Next.js 14 App Router, Tailwind CSS, shadcn/ui | Welcome/landing, guest risk check with disease selector, patient portal, doctor/admin dashboards, Alert Center and Risk Queue, model card |
+| Server API routes | Next.js route handlers (`frontend/src/app/api/`) | Validate inputs per disease, call the ML service server-side, persist predictions, run the assistant and booking flow; secrets stay server-side |
+| ML service | FastAPI, LightGBM, SHAP (`ml-service/`) | Serves the three disease models (`/predict`, `/explain`, plus `/predict/heart`, `/predict/kidney` and matching explain routes), model status and drift status; API-key protected, 401 without a key |
+| Database and auth | Supabase PostgreSQL + Supabase Auth | Profiles, predictions (with disease label), appointments, alerts, labs and vitals; Row Level Security policies enforce who can read which rows |
+| AI assistant | Groq primary, Google Gemini fallback | Language-mirroring chat (Roman Urdu / Urdu / English), doctor suggestion by condition, appointment booking and cancellation inside the chat; template reply only if both providers fail |
+| Deployment | Vercel (two projects) + Supabase cloud | `whyrisk` frontend project and `whyrisk-ml` ML project deploy independently; Supabase hosts database and auth |
+
+### How a prediction flows
+
+```mermaid
+sequenceDiagram
+    actor U as Patient / Guest
+    participant FE as Next.js frontend
+    participant API as Server API route
+    participant ML as FastAPI ML service
+    participant DB as Supabase (RLS)
+
+    U->>FE: Picks disease, fills risk-check form
+    FE->>API: POST /api/predict {disease, features}
+    API->>API: Validate ranges for that disease
+    API->>ML: POST /predict + /explain (API key)
+    ML-->>API: Risk score + SHAP reasons
+    API->>DB: Save prediction (disease, inputs, score, explanation)
+    DB-->>API: Row saved under RLS policy
+    API-->>FE: Score, risk band, top contributing factors
+    FE-->>U: Result with reasons and screening disclaimer
+    Note over DB,FE: High-risk results surface in the doctor<br/>Risk Queue and Alert Center
+```
+
+1. The user picks a disease (diabetes, heart, kidney) and answers the form.
+2. The server route validates every value against that disease's ranges;
+   nothing is trusted from the browser.
+3. The ML service returns a probability and SHAP values explaining which
+   inputs pushed the score up or down — the "why" in WhyRisk.
+4. The prediction, its inputs and its explanation are stored, so history,
+   trends and reports can be rebuilt later.
+5. Doctors see high-risk patients first in the Risk Queue, with alerts
+   raised automatically instead of hunting through records.
+
+### Design decisions
+
+- **Separate ML service.** Models, training code and Python dependencies
+  live apart from the web app, so a new disease model is a new endpoint,
+  not a frontend rewrite. Heart and kidney were added this way without
+  touching the diabetes flow.
+- **LightGBM for all three models.** It won the diabetes benchmark against
+  Logistic Regression, Random Forest and XGBoost (tracked in MLflow),
+  trains fast on tabular health data, and works with exact TreeExplainer
+  SHAP values.
+- **Explanation with every score.** A bare percentage is not clinically
+  useful; SHAP reasons ship with each prediction and are stored with it.
+  SHAP explains what the model used, not what caused the disease.
+- **Security in the database, not just the UI.** Row Level Security means
+  a patient can only read their own rows and a doctor only assigned
+  patients, even if someone calls the API directly. Passwords are hashed
+  by Supabase Auth and never stored in application tables.
+- **Two assistant providers.** Groq answers first for speed; Gemini is the
+  fallback. The assistant only drops to a built-in template if both fail.
+- **Screening, not diagnosis.** Every result, the model card and this
+  README state the limits plainly, including the kidney model's
+  400-record single-hospital dataset. Honest scope over inflated claims.
+- **Race excluded from the heart model.** The BRFSS heart dataset carries
+  a race feature; it was deliberately left out for fairness.
 
 ## Repository layout
 

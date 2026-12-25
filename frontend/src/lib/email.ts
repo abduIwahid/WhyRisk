@@ -81,7 +81,20 @@ async function sendEmail(
       }),
     })
     if (!res.ok) {
-      console.error(`[email] Resend responded with ${res.status} for an email.`)
+      // Log Resend's error name/message (never the recipient or body)
+      // so a 403 is diagnosable from runtime logs — e.g. the
+      // onboarding@resend.dev test sender only delivers to the Resend
+      // account owner's address until a domain is verified.
+      let detail = ""
+      try {
+        const err = (await res.json()) as { name?: string; message?: string }
+        detail = [err.name, err.message].filter(Boolean).join(": ")
+      } catch {
+        // Non-JSON error body; status alone will have to do.
+      }
+      console.error(
+        `[email] Resend responded with ${res.status} for an email.${detail ? ` ${detail}` : ""}`
+      )
       return false
     }
     return true
